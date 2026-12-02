@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>技術プリント作成メーカー</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- UTF-8・日本語長文URL完全対応 QRコードライブラリ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --font-sans: 'Noto Sans JP', sans-serif;
+      --font-serif: 'Noto Serif JP', serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: #e2e8f0;
+      color: #1e293b;
+    }
+
+    /* A4用紙スタイル */
+    .a4-sheet {
+      width: 210mm;
+      height: 297mm;
+      background: #ffffff;
+      padding: 10mm 12mm;
+      box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.2);
+      box-sizing: border-box;
+      position: relative;
+      color: #000000;
+      font-family: var(--font-serif);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .a4-sheet.landscape {
+      width: 297mm;
+      height: 210mm;
+    }
+
+    .a4-sheet.margin-narrow {
+      padding: 7mm 9mm;
+    }
+
+    .print-font-sans .a4-sheet {
+      font-family: var(--font-sans);
+    }
+
+    /* ルビ（ふりがな）のスタイル */
+    ruby {
+      ruby-align: center;
+    }
+    rt {
+      font-size: 0.55em;
+      font-weight: 500;
+      color: #1e293b;
+    }
+
+    /* 背景パターン（方眼・横罫線） */
+    .bg-grid-5mm {
+      background-size: 5mm 5mm;
+      background-image:
+        linear-gradient(to right, #cbd5e1 1px, transparent 1px),
+        linear-gradient(to bottom, #cbd5e1 1px, transparent 1px);
+    }
+
+    .bg-lined-8mm {
+      background-size: 100% 8mm;
+      background-image: linear-gradient(to bottom, transparent 7.6mm, #94a3b8 7.8mm);
+    }
+
+    /* 重要ワード（「」のみのシンプルデザイン・上下線なし） */
+    .kw-bracket-simple {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 25px;
+      padding: 1px 4px;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .kw-bracket-simple .kagi {
+      font-weight: 400;
+      font-size: 1.15em;
+      line-height: 1;
+    }
+    .kw-bracket-simple .inner-word {
+      padding: 0 8px;
+      text-align: center;
+      flex: 1;
+    }
+
+    /* 穴埋め追加文章のインライン空欄 */
+    .inline-blank-wrap {
+      display: inline-flex;
+      align-items: baseline;
+      border-bottom: 1.5px solid #000;
+      padding: 0 6px 1px 4px;
+      margin: 0 4px;
+      font-weight: 700;
+      vertical-align: baseline;
+    }
+    .inline-blank-num {
+      font-size: 0.92em;
+      margin-right: 6px;
+      color: #000;
+      font-weight: 700;
+    }
+    .inline-blank-text {
+      flex: 1;
+      text-align: center;
+    }
+
+    /* QRコードSVGコンテナ */
+    .qr-svg-holder svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 印刷設定 */
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only-container {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+      .a4-sheet {
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        border: none !important;
+        page-break-after: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 上部ツールバー（印刷時非表示） -->
+  <header class="no-print bg-slate-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-[1440px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-blue-600 p-1.5 rounded-lg">
+          <i data-lucide="printer" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight">技術プリント作成メーカー</h1>
+          <p class="text-[11px] text-slate-400">大問並び替え・削除対応 / 日本語URL完全対応QR / 単語＆穴埋め連番同期</p>
+        </div>
+      </div>
+
+      <!-- アクションボタン -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 生徒用 / 教師用 切替 -->
+        <div class="flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700">
+          <button type="button" onclick="setSheetMode('student')" id="btn-mode-student" class="px-3 py-1 text-xs font-bold rounded-md bg-blue-600 text-white transition">
+            生徒用（空欄）
+          </button>
+          <button type="button" onclick="setSheetMode('teacher')" id="btn-mode-teacher" class="px-3 py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition">
+            教師用（赤字解答）
+          </button>
+        </div>
+
+        <!-- AIサイト問題抽出＆選択ピッカー -->
+        <button type="button" onclick="openAiModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition shadow-xs">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 学習サイト・AIから問題抽出
+        </button>
+
+        <!-- ファイル保存/読込 -->
+        <button type="button" onclick="exportJsonFile()" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold rounded-lg flex items-center gap-1 transition" title="JSONファイルとして保存">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> 保存
+        </button>
+        <label class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold rounded-lg flex items-center gap-1 cursor-pointer transition" title="保存ファイルを開く">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i> 読込
+          <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden">
+        </label>
+
+        <!-- A4印刷ボタン -->
+        <button type="button" onclick="window.print()" class="px-4 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold rounded-lg flex items-center gap-1.5 shadow transition">
+          <i data-lucide="printer" class="w-4 h-4"></i> A4印刷 / PDF保存
+        </button>
+
+        <!-- 右上の全消しボタン -->
+        <button type="button" onclick="clearAllConfirm()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg flex items-center gap-1 shadow transition ml-1">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 全消し
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインワークスペース -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- ==================== 左側：プリント編集パネル ==================== -->
+    <section class="no-print lg:col-span-5 flex flex-col gap-4 pb-14 min-w-0">
+
+      <!-- 1. ヘッダー・分野・記名欄・用紙設定 -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3 w-full">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="layout-template" class="w-4 h-4 text-blue-600"></i> タイトル・分野・記名枠設定
+          </h2>
+          <div class="flex items-center gap-1">
+            <span class="text-[10px] text-slate-500 font-bold">見本:</span>
+            <button type="button" onclick="loadPreset('A')" class="px-1.5 py-0.5 text-[10px] bg-slate-100 hover:bg-blue-100 rounded font-bold">材料</button>
+            <button type="button" onclick="loadPreset('B')" class="px-1.5 py-0.5 text-[10px] bg-slate-100 hover:bg-blue-100 rounded font-bold">生物</button>
+            <button type="button" onclick="loadPreset('C')" class="px-1.5 py-0.5 text-[10px] bg-slate-100 hover:bg-blue-100 rounded font-bold">エネ</button>
+            <button type="button" onclick="loadPreset('D')" class="px-1.5 py-0.5 text-[10px] bg-slate-100 hover:bg-blue-100 rounded font-bold">情報</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-2">
+          <div class="col-span-3">
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">学年</label>
+            <select id="inp-grade" onchange="updatePreview()" class="w-full text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white">
+              <option value="１">１年</option>
+              <option value="２" selected>２年</option>
+              <option value="３">３年</option>
+              <option value=" ">空欄（〇年）</option>
+            </select>
+          </div>
+          <div class="col-span-3">
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">プリントNo.</label>
+            <input type="text" id="inp-number" value="1" oninput="updatePreview()" class="w-full text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white">
+          </div>
+          <div class="col-span-6">
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">分野名（選択 / 自由入力）</label>
+            <select id="inp-field-select" onchange="handleFieldSelect()" class="w-full text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white">
+              <option value="材料と加工の技術">材料と加工の技術</option>
+              <option value="生物育成の技術">生物育成の技術</option>
+              <option value="エネルギー変換の技術">エネルギー変換の技術</option>
+              <option value="情報の技術" selected>情報の技術</option>
+              <option value="">分野名なし</option>
+              <option value="__custom__">✎ 自由入力する...</option>
+            </select>
+            <input type="text" id="inp-field-custom" value="" oninput="updatePreview()" placeholder="分野名・単元名を入力" class="hidden mt-1.5 w-full text-xs border border-blue-400 bg-blue-50/40 rounded-md px-2 py-1.5">
+          </div>
+        </div>
+
+        <!-- 分野の後の通し番号（①②③など） -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5">
+          <span class="text-[11px] font-bold text-slate-600 shrink-0">分野の後の番号:</span>
+          <div class="flex items-center gap-1.5">
+            <input type="text" id="inp-field-num" value="①" oninput="updatePreview()" placeholder="例: ①" class="w-14 text-xs font-bold border border-slate-300 rounded px-2 py-0.5 bg-white text-center">
+            <button type="button" onclick="setFieldNum('①')" class="px-1.5 py-0.5 text-[11px] bg-white hover:bg-blue-50 border border-slate-300 rounded">①</button>
+            <button type="button" onclick="setFieldNum('②')" class="px-1.5 py-0.5 text-[11px] bg-white hover:bg-blue-50 border border-slate-300 rounded">②</button>
+            <button type="button" onclick="setFieldNum('③')" class="px-1.5 py-0.5 text-[11px] bg-white hover:bg-blue-50 border border-slate-300 rounded">③</button>
+            <button type="button" onclick="setFieldNum('④')" class="px-1.5 py-0.5 text-[11px] bg-white hover:bg-blue-50 border border-slate-300 rounded">④</button>
+            <button type="button" onclick="setFieldNum('')" class="px-1.5 py-0.5 text-[10px] bg-white hover:bg-rose-50 border border-slate-300 rounded text-slate-500">なし</button>
+          </div>
+        </div>
+
+        <!-- 年・組・番・名前 枠の高さ調整 -->
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-bold text-slate-500 shrink-0">記名枠（年組番名前）縦幅:</span>
+          <input type="range" id="inp-name-height" min="24" max="60" value="34" oninput="updatePreview()" class="flex-1">
+          <span id="name-height-val" class="text-[11px] text-slate-600 w-10 text-right">34px</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">書体</label>
+            <select id="inp-font" onchange="updatePaperStyle()" class="w-full text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white">
+              <option value="serif" selected>明朝体（標準）</option>
+              <option value="sans">ゴシック体</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">用紙向き</label>
+            <select id="inp-orientation" onchange="updatePaperStyle()" class="w-full text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white">
+              <option value="portrait" selected>A4 縦</option>
+              <option value="landscape">A4 横</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">余白サイズ</label>
+            <select id="inp-margin" onchange="updatePaperStyle()" class="w-full text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white">
+              <option value="normal" selected>標準</option>
+              <option value="narrow">狭め（広く使う）</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. その他・右上QRコード設定 -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3 w-full">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="qr-code" class="w-4 h-4 text-indigo-600"></i> その他（記名欄の下）＆ 右上QR
+          </h2>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] text-slate-500 font-bold">その他文字:</span>
+            <input type="number" id="size-other" value="11" min="8" max="18" oninput="updatePreview()" class="w-11 text-xs border border-slate-300 rounded px-1 py-0.5 text-center bg-white">
+            <span class="text-[10px] text-slate-400">px</span>
+          </div>
+        </div>
+
+        <!-- その他（記名欄の下に配置） -->
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">その他（教科書ページ・持ち物・提出案内など）</label>
+          <textarea id="inp-other-text" rows="2" oninput="updatePreview()" placeholder="例：教科書 P.194〜197 ／ ノート P.40" class="w-full text-xs border border-slate-300 rounded-md p-2 bg-white">教科書 P.194〜197 ／ ノート P.40</textarea>
+        </div>
+
+        <!-- QR 1：学習サイト用 -->
+        <div class="p-2.5 bg-blue-50/60 border border-blue-200 rounded-lg space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-blue-900">① 右上QR1：学習サイト（空欄で非表示）</span>
+            <label class="flex items-center gap-1 text-[10px] text-blue-800 cursor-pointer">
+              <input type="checkbox" id="chk-pass-params" onchange="updatePreview()"> 目標・語句をURLに付与
+            </label>
+          </div>
+          <div class="grid grid-cols-12 gap-1.5">
+            <input type="text" id="inp-qr1-label" value="学習サイト" oninput="updatePreview()" placeholder="上の文字" class="col-span-4 text-xs border border-slate-300 rounded px-2 py-1 bg-white">
+            <input type="text" id="inp-qr1-url" value="https://y05248266-create.github.io/setudentoku-rucyoisu/" oninput="updatePreview()" placeholder="学習サイトURLを貼り付け" class="col-span-8 text-xs border border-slate-300 rounded px-2 py-1 bg-white">
+          </div>
+        </div>
+
+        <!-- QR 2：振り返り（Googleフォーム等）用 -->
+        <div class="p-2.5 bg-indigo-50/60 border border-indigo-200 rounded-lg space-y-2">
+          <span class="block text-[11px] font-bold text-indigo-900">② 右上QR2：振り返り（Googleフォーム等・空欄で非表示）</span>
+          <div class="grid grid-cols-12 gap-1.5">
+            <input type="text" id="inp-qr2-label" value="振り返り" oninput="updatePreview()" placeholder="上の文字" class="col-span-4 text-xs border border-slate-300 rounded px-2 py-1 bg-white">
+            <input type="text" id="inp-qr2-url" value="https://docs.google.com/forms/" oninput="updatePreview()" placeholder="GoogleフォームURLを貼り付け" class="col-span-8 text-xs border border-slate-300 rounded px-2 py-1 bg-white">
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 【目標】設定 -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-2 w-full">
+        <div class="flex items-center justify-between">
+          <label class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="target" class="w-4 h-4 text-rose-600"></i> 【目標】
+          </label>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] text-slate-500 font-bold">文字サイズ:</span>
+            <input type="number" id="size-goal" value="14" min="10" max="26" oninput="updatePreview()" class="w-12 text-xs border border-slate-300 rounded px-1.5 py-0.5 text-center bg-white">
+            <span class="text-[10px] text-slate-400">px</span>
+          </div>
+        </div>
+        <textarea id="inp-goal" rows="2" oninput="updatePreview()" class="w-full text-xs border border-slate-300 rounded-md p-2 bg-white">コンピュータの基本的な構成と、ソフトウェアの役割について理解しよう。</textarea>
+      </div>
+
+      <!-- 4. 大問ブロック管理（１、参考資料 ／ ２、重要ワード ／ ３、… の並び替え・削除・追加） -->
+      <div class="bg-slate-800 text-white rounded-xl p-3 shadow-sm flex flex-wrap items-center justify-between gap-2 w-full">
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="arrow-up-down" class="w-4 h-4 text-amber-400"></i>
+          <span class="text-xs font-bold">大問ブロック追加・並び替え：</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="addBlock('ref')" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold rounded-md flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3 h-3"></i> 参考資料
+          </button>
+          <button type="button" onclick="addBlock('kw')" class="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold rounded-md flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3 h-3"></i> 重要ワード
+          </button>
+          <button type="button" onclick="addBlock('extra')" class="px-2.5 py-1 bg-purple-500 hover:bg-purple-400 text-white text-[11px] font-bold rounded-md flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3 h-3"></i> 自由枠（まとめ等）
+          </button>
+        </div>
+      </div>
+
+      <!-- 動的レンダリングされる大問編集カード群 -->
+      <div id="blocks-editor-container" class="flex flex-col gap-4 w-full"></div>
+
+    </section>
+
+    <!-- ==================== 右側：A4プリントリアルタイムプレビュー ==================== -->
+    <section class="lg:col-span-7 flex flex-col items-center pb-10 print-only-container">
+      
+      <!-- はみ出し警告バナー（印刷時非表示） -->
+      <div id="overflow-warning" class="hidden no-print w-full max-w-[210mm] mb-3 bg-rose-600 text-white px-4 py-2 rounded-lg shadow flex items-center justify-between text-xs font-bold">
+        <span class="flex items-center gap-1.5">
+          <i data-lucide="alert-triangle" class="w-4 h-4"></i> 内容がA4用紙1枚の下端からはみ出しています！枠の高さや文字サイズを少し小さく調整してください。
+        </span>
+      </div>
+
+      <!-- A4用紙本体 -->
+      <div id="a4-sheet" class="a4-sheet">
+        <div id="a4-inner-content" class="flex flex-col h-full">
+          
+          <!-- ヘッダー部：左（タイトル → 横並び記名ボックス → その他）／ 右上（学習サイトQR ＋ 振り返りQR） -->
+          <div class="flex items-start justify-between gap-3 border-b-2 border-black pb-2 mb-2.5 shrink-0">
+            
+            <!-- 左側ブロック：タイトル ＋ 横並び記名枠 ＋ その他枠 -->
+            <div class="flex-1 flex flex-col gap-1.5 min-w-0">
+              <!-- 1段目：タイトル -->
+              <div>
+                <div class="flex items-center gap-2">
+                  <span id="out-mode-badge" class="hidden px-2 py-0.5 text-[11px] font-bold bg-red-600 text-white rounded mb-0.5">【教師用・解答例】</span>
+                </div>
+                <h2 class="text-lg font-bold tracking-tight leading-snug">
+                  <span id="out-grade">２</span>年技術プリント「<span id="out-number" class="px-0.5">1</span>」<span id="out-field" class="ml-1">情報の技術</span><span id="out-field-num">①</span>
+                </h2>
+              </div>
+
+              <!-- 2段目：横並びの「年 組 番 名前」ボックス（高さ調整可） -->
+              <div id="out-name-box" class="flex items-center border border-black px-2.5 text-sm font-medium bg-white w-full" style="height: 34px;">
+                <span class="inline-block w-7"></span><span>年</span>
+                <span class="inline-block w-7"></span><span>組</span>
+                <span class="inline-block w-7"></span><span>番</span>
+                <span class="ml-4 mr-2">名前</span>
+                <span class="flex-1"></span>
+              </div>
+
+              <!-- 3段目：その他（教科書ページ等） -->
+              <div id="out-other-box" class="border border-black px-2.5 py-1 bg-white flex items-baseline gap-2">
+                <span class="text-[11px] font-bold shrink-0">【その他】</span>
+                <div id="out-other-text" class="whitespace-pre-wrap leading-snug flex-1"></div>
+              </div>
+            </div>
+
+            <!-- 右上ブロック：学習サイトQR ＋ 振り返りQR -->
+            <div id="out-qr-group" class="flex items-start gap-1.5 shrink-0">
+              <!-- QR 1：学習サイト -->
+              <div id="out-qr1-box" class="border border-black px-1.5 py-1.5 flex flex-col items-center justify-center bg-white">
+                <div id="out-qr1-label" class="text-[10px] font-bold text-center leading-tight mb-1">学習サイト</div>
+                <div id="qr-1" class="qr-svg-holder w-[62px] h-[62px] flex items-center justify-center"></div>
+              </div>
+
+              <!-- QR 2：振り返り -->
+              <div id="out-qr2-box" class="border border-black px-1.5 py-1.5 flex flex-col items-center justify-center bg-white">
+                <div id="out-qr2-label" class="text-[10px] font-bold text-center leading-tight mb-1">振り返り</div>
+                <div id="qr-2" class="qr-svg-holder w-[62px] h-[62px] flex items-center justify-center"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 【目標】 -->
+          <div class="mb-2.5 shrink-0">
+            <div class="font-bold text-sm mb-1">【目標】</div>
+            <div id="out-goal" class="border-2 border-black rounded px-3 py-1.5 leading-relaxed font-medium"></div>
+          </div>
+
+          <!-- 動的レンダリングされる大問出力エリア（１、２、３…並び替え・削除連動） -->
+          <div id="out-blocks-container" class="flex-1 flex flex-col gap-2.5"></div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 学習サイトURL・AI問題抽出＆選択ピッカーモーダル ==================== -->
+  <div id="ai-modal" class="hidden no-print fixed inset-0 bg-slate-900/65 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-5 h-5 text-emerald-600"></i> 学習サイトURL・AIから重要ワード＆穴埋め文章を抽出・選択
+        </h3>
+        <button type="button" onclick="closeAiModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- STEP 1: プロンプト生成 -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">STEP 1：学習サイトURLや単元名からAI用プロンプトを作成</span>
+          <button type="button" onclick="fillSampleAiCandidates()" class="text-[11px] font-bold text-blue-600 hover:underline">
+            ※お試し用サンプル候補を読み込む
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">参照する学習サイトURL（現在の設定を自動反映）</label>
+            <input type="text" id="ai-source-url" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">単元・題材名（補足）</label>
+            <input type="text" id="ai-topic" placeholder="例：情報の技術（ソフトウェアと情報通信）" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="generateAiPrompt()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg">プロンプトを生成</button>
+          <button type="button" onclick="copyAiPrompt()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg">プロンプトをコピーしてAIに貼る</button>
+        </div>
+        <textarea id="ai-prompt-output" rows="4" readonly class="w-full text-[11px] bg-white border border-slate-300 rounded-lg p-2 font-mono"></textarea>
+      </div>
+
+      <!-- STEP 2: AI出力の貼り付け＆候補解析 -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-slate-800">STEP 2：AIが返したJSONを貼り付けて「候補を読み込む」をクリック</label>
+        <div class="flex gap-2">
+          <textarea id="ai-json-input" rows="3" placeholder='AIの出力結果（{ "goal": "...", "wordCandidates": [...], "clozeCandidates": [...] }）をここに貼り付け' class="flex-1 text-xs border border-slate-300 rounded-lg p-2 font-mono"></textarea>
+          <button type="button" onclick="parseAiCandidates()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg shrink-0">
+            候補を読み込む
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: 教員がチェックして選ぶピッカー画面 -->
+      <div id="ai-picker-area" class="hidden border-t pt-4 space-y-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-xs text-amber-900 font-bold">
+          STEP 3：提案された候補から、プリントに使いたいものにチェックを入れて反映してください（番号は自動で連番になります）
+        </div>
+
+        <!-- 目標候補 -->
+        <div class="space-y-1">
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <input type="checkbox" id="pick-goal-chk" checked class="rounded text-blue-600">
+            <span>【目標】を反映する：</span>
+          </label>
+          <input type="text" id="pick-goal-text" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50">
+        </div>
+
+        <!-- 重要ワード候補リスト -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-emerald-800">■ A. 単語リスト用候補 — 使うものにチェック</div>
+          <div id="pick-words-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 文章穴埋め候補リスト -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-indigo-800">■ B. 穴埋め追加文章用候補 — 1つ選択</div>
+          <div id="pick-cloze-list" class="space-y-2"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t">
+          <button type="button" onclick="applyPickedItems('replace')" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg">
+            選択した内容でプリントを上書き反映
+          </button>
+          <button type="button" onclick="applyPickedItems('append')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg">
+            現在の単語リストに追加反映
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JavaScript ==================== -->
+  <script>
+    const STORAGE_KEY = 'tech_worksheet_autosave_sortable_v3';
+
+    // 直前にフォーカスしていたテキスト入力欄を記憶（ルビ挿入ボタン用）
+    let lastFocusedInput = null;
+    document.addEventListener('focusin', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+        if (e.target.type === 'text' || e.target.tagName === 'TEXTAREA') {
+          lastFocusedInput = e.target;
+        }
+      }
+    });
+
+    // デフォルトの大問ブロック構成を生成
+    function createDefaultBlocks() {
+      return [
+        {
+          id: 'blk_ref_1',
+          type: 'ref',
+          title: '参考資料',
+          text: '下の資料を見て、ハードウェアとソフトウェアの関係を整理しよう。',
+          bg: 'none',
+          height: 175,
+          fontSize: 12,
+          images: []
+        },
+        {
+          id: 'blk_kw_1',
+          type: 'kw',
+          title: '重要ワード',
+          fontSize: 13,
+          blankWidth: 'normal',
+          showList: true,
+          showCloze: true,
+          keywords: [
+            { word: 'ハードウェア', desc: 'コンピュータ本体やキーボード、ディスプレイなどの物理的な装置。' },
+            { word: 'ソフトウェア', desc: 'コンピュータを動かすためのプログラムやデータの総称。' }
+          ],
+          clozeText: '文書作成や表計算など、特定の目的のために使われるアプリケーションソフトウェアを略して「「アプリ」」という。また、機器全体を管理する基本ソフトウェアを「「OS」」という。'
+        },
+        {
+          id: 'blk_ext_1',
+          type: 'extra',
+          title: '本時のまとめ・課題',
+          content: '',
+          style: 'box',
+          height: 65,
+          fontSize: 12
+        }
+      ];
+    }
+
+    // アプリケーション状態
+    let state = {
+      sheetMode: 'student', // 'student' | 'teacher'
+      blocks: createDefaultBlocks(),
+      aiParsedData: null
+    };
+
+    // 全角数字変換ヘルパー（1 -> １）
+    function toZenkakuNum(num) {
+      return String(num).replace(/[0-9]/g, s => String.fromCharCode(s.charCodeAt(0) + 0xFEE0));
+    }
+
+    // 丸数字生成ヘルパー（①〜⑳、21以降は(21)形式）
+    function getCircledNumber(index) {
+      if (index >= 0 && index < 20) {
+        return String.fromCharCode(0x2460 + index);
+      }
+      return `(${index + 1})`;
+    }
+
+    // UTF-8完全対応 QRコードSVG生成ヘルパー（修正版）
+    function renderQrSvg(containerId, text) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+      const cleanText = (text || '').trim();
+      if (!cleanText) return;
+
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(cleanText);
+        qr.make();
+        container.innerHTML = qr.createSvgTag({ cellSize: 3, margin: 1, scalable: true });
+      } catch (e) {
+        console.error('QR生成エラー:', e);
+        container.innerHTML = '<span class="text-[9px] text-rose-600 text-center leading-tight">URLが長すぎます</span>';
+      }
+    }
+
+    // 漢字(ふりがな) を <ruby>タグに変換するパーサー
+    function formatTextWithRuby(rawText) {
+      if (!rawText) return '';
+      const escaped = escapeHtml(rawText);
+      return escaped.replace(/([一-龠々ヶ]+)[\(（]([ぁ-んァ-ヶー]+)[\)）]/g, '<ruby>$1<rt>$2</rt></ruby>');
+    }
+
+    // ルビ挿入ヘルパー（ボタンクリックによるフォーカス喪失対策済み）
+    function insertRubyAtSelection() {
+      const target = lastFocusedInput;
+      if (!target || !document.body.contains(target)) {
+        alert('ルビを振りたい文字を入力欄でドラッグ選択してからボタンを押してください。');
+        return;
+      }
+      const start = target.selectionStart;
+      const end = target.selectionEnd;
+      if (start == null || end == null || start === end) {
+        alert('ルビを振りたい漢字をドラッグして選択してください。');
+        return;
+      }
+      const selected = target.value.substring(start, end);
+      const reading = prompt(`「${selected}」のふりがな（ひらがな）を入力してください：`);
+      if (!reading) return;
+      target.value = target.value.substring(0, start) + `${selected}(${reading})` + target.value.substring(end);
+      target.focus();
+      target.dispatchEvent(new Event('input'));
+    }
+
+    // ==================== 大問ブロック操作（追加・削除・並び替え） ====================
+    function addBlock(type) {
+      const uid = 'blk_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      if (type === 'ref') {
+        state.blocks.push({
+          id: uid,
+          type: 'ref',
+          title: '参考資料',
+          text: '',
+          bg: 'none',
+          height: 160,
+          fontSize: 12,
+          images: []
+        });
+      } else if (type === 'kw') {
+        state.blocks.push({
+          id: uid,
+          type: 'kw',
+          title: '重要ワード',
+          fontSize: 13,
+          blankWidth: 'normal',
+          showList: true,
+          showCloze: false,
+          keywords: [{ word: '', desc: '' }],
+          clozeText: ''
+        });
+      } else {
+        state.blocks.push({
+          id: uid,
+          type: 'extra',
+          title: '本時のまとめ・課題',
+          content: '',
+          style: 'box',
+          height: 70,
+          fontSize: 12
+        });
+      }
+      renderBlockEditors();
+      updatePreview();
+    }
+
+    function moveBlock(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.blocks.length) return;
+      const tmp = state.blocks[idx];
+      state.blocks[idx] = state.blocks[target];
+      state.blocks[target] = tmp;
+      renderBlockEditors();
+      updatePreview();
+    }
+
+    function removeBlock(idx) {
+      const title = state.blocks[idx]?.title || 'この項目';
+      if (!confirm(`「${title}」を削除しますか？（上のボタンからいつでも再追加できます）`)) return;
+      state.blocks.splice(idx, 1);
+      renderBlockEditors();
+      updatePreview();
+    }
+
+    function updateBlockProp(idx, prop, val) {
+      if (!state.blocks[idx]) return;
+      state.blocks[idx][prop] = val;
+      if (prop === 'height') {
+        const label = document.getElementById(`blk-height-val-${idx}`);
+        if (label) label.textContent = val + 'px';
+      }
+      updatePreview();
+    }
+
+    // 画像操作（指定した参考資料ブロックに対して実行）
+    function handleBlockImageFiles(blockIdx, files) {
+      const blk = state.blocks[blockIdx];
+      if (!blk || blk.type !== 'ref') return;
+      Array.from(files).forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          blk.images.push({
+            id: Date.now() + Math.random(),
+            src: e.target.result,
+            width: 46,
+            caption: ''
+          });
+          renderBlockEditors();
+          updatePreview();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function updateBlockImageProp(blockIdx, imgIdx, prop, val) {
+      const blk = state.blocks[blockIdx];
+      if (!blk || !blk.images[imgIdx]) return;
+      blk.images[imgIdx][prop] = val;
+      if (prop === 'width') renderBlockEditors();
+      updatePreview();
+    }
+
+    function moveBlockImage(blockIdx, imgIdx, dir) {
+      const blk = state.blocks[blockIdx];
+      if (!blk) return;
+      const target = imgIdx + dir;
+      if (target < 0 || target >= blk.images.length) return;
+      const tmp = blk.images[imgIdx];
+      blk.images[imgIdx] = blk.images[target];
+      blk.images[target] = tmp;
+      renderBlockEditors();
+      updatePreview();
+    }
+
+    function removeBlockImage(blockIdx, imgIdx) {
+      const blk = state.blocks[blockIdx];
+      if (!blk) return;
+      blk.images.splice(imgIdx, 1);
+      renderBlockEditors();
+      updatePreview();
+    }
+
+    // Ctrl+V クリップボード貼付（先頭の参考資料ブロックへ自動挿入、無ければ作成）
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      const imageFiles = [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) imageFiles.push(f);
+        }
+      }
+      if (imageFiles.length > 0) {
+        let refIdx = state.blocks.findIndex(b => b.type === 'ref');
+        if (refIdx === -1) {
+          addBlock('ref');
+          refIdx = state.blocks.length - 1;
+        }
+        handleBlockImageFiles(refIdx, imageFiles);
+      }
+    });
+
+    function handleBlockDrop(e, blockIdx) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
+      if (e.dataTransfer?.files) {
+        handleBlockImageFiles(blockIdx, e.dataTransfer.files);
+      }
+    }
+
+    // 重要ワード操作（指定した重要ワードブロックに対して実行）
+    function addBlockKeyword(blockIdx) {
+      const blk = state.blocks[blockIdx];
+      if (!blk || blk.type !== 'kw') return;
+      blk.keywords.push({ word: '', desc: '' });
+      renderBlockEditors();
+      updatePreview();
+    }
+
+    function updateBlockKeyword(blockIdx, kwIdx, field, val) {
+      const blk = state.blocks[blockIdx];
+      if (!blk || !blk.keywords[kwIdx]) return;
+      blk.keywords[kwIdx][field] = val;
+      updatePreview();
+    }
+
+    function removeBlockKeyword(blockIdx, kwIdx) {
+      const blk = state.blocks[blockIdx];
+      if (!blk) return;
+      blk.keywords.splice(kwIdx, 1);
+      renderBlockEditors();
+      updatePreview();
+    }
+
+    function wrapBlockClozeSelection(blockIdx) {
+      const ta = document.getElementById(`blk-cloze-ta-${blockIdx}`);
+      if (!ta) return;
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      if (start === end) {
+        alert('空欄にしたい語句をマウスでドラッグして選択してから押してください。');
+        return;
+      }
+      const selected = ta.value.substring(start, end);
+      ta.value = ta.value.substring(0, start) + `「「${selected}」」` + ta.value.substring(end);
+      updateBlockProp(blockIdx, 'clozeText', ta.value);
+    }
+
+    // ==================== 左側エディタUI描画 ====================
+    function renderBlockEditors() {
+      const container = document.getElementById('blocks-editor-container');
+      container.innerHTML = '';
+
+      if (state.blocks.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white border-2 border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-500">
+            大問ブロックがありません。上の「＋ 参考資料」「＋ 重要ワード」「＋ 自由枠」から追加してください。
+          </div>
+        `;
+        return;
+      }
+
+      state.blocks.forEach((blk, idx) => {
+        const zenNum = toZenkakuNum(idx + 1);
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3 w-full';
+
+        // 共通ヘッダーバー（順番番号・見出し編集・↑↓並び替え・削除）
+        const badgeColor = blk.type === 'ref'
+          ? 'bg-amber-100 text-amber-900 border-amber-300'
+          : blk.type === 'kw'
+            ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+            : 'bg-purple-100 text-purple-900 border-purple-300';
+
+        const headerHtml = `
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div class="flex items-center gap-1.5 flex-1 min-w-0">
+              <span class="px-2 py-0.5 text-xs font-bold rounded border ${badgeColor} shrink-0">${zenNum}、</span>
+              <input type="text" value="${escapeHtml(blk.title)}" oninput="updateBlockProp(${idx}, 'title', this.value)" placeholder="見出しタイトル" class="flex-1 text-sm font-bold text-slate-800 border border-transparent hover:border-slate-300 focus:border-blue-400 rounded px-1.5 py-0.5 bg-transparent focus:bg-white min-w-0">
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="moveBlock(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-30 text-slate-600" title="上へ移動">
+                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" onclick="moveBlock(${idx}, 1)" ${idx === state.blocks.length - 1 ? 'disabled' : ''} class="p-1 rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-30 text-slate-600" title="下へ移動">
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" onclick="removeBlock(${idx})" class="p-1 rounded border border-rose-200 hover:bg-rose-50 text-rose-600 ml-1" title="この項目を削除">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+
+        let bodyHtml = '';
+
+        if (blk.type === 'ref') {
+          let imagesListHtml = '';
+          (blk.images || []).forEach((img, imgIdx) => {
+            const imgZen = toZenkakuNum(imgIdx + 1);
+            imagesListHtml += `
+              <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2">
+                <div class="flex flex-col items-center shrink-0">
+                  <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded mb-1">資料${imgZen}</span>
+                  <img src="${img.src}" class="w-11 h-11 object-contain bg-white border rounded">
+                </div>
+                <div class="flex-1 space-y-1 min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-bold text-slate-500">幅:</span>
+                    <input type="range" min="15" max="100" value="${img.width}" oninput="updateBlockImageProp(${idx}, ${imgIdx}, 'width', this.value)" class="flex-1">
+                    <span class="text-[10px] font-bold text-slate-600 w-8 text-right">${img.width}%</span>
+                  </div>
+                  <input type="text" value="${escapeHtml(img.caption)}" oninput="updateBlockImageProp(${idx}, ${imgIdx}, 'caption', this.value)" placeholder="補足タイトル（例: 回路の仕組み）" class="w-full text-[11px] border border-slate-300 rounded px-2 py-0.5 bg-white">
+                </div>
+                <div class="flex flex-col gap-1 shrink-0">
+                  <button type="button" onclick="moveBlockImage(${idx}, ${imgIdx}, -1)" class="text-slate-400 hover:text-blue-600 p-0.5" title="前へ"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" onclick="moveBlockImage(${idx}, ${imgIdx}, 1)" class="text-slate-400 hover:text-blue-600 p-0.5" title="後ろへ"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" onclick="removeBlockImage(${idx}, ${imgIdx})" class="text-slate-400 hover:text-rose-600 p-0.5" title="削除"><i data-lucide="x-circle" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            `;
+          });
+
+          bodyHtml = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500 font-bold">指示文・資料の自動採番（資料１、資料２…）</span>
+              <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1">
+                  <span class="text-[11px] text-slate-500 font-bold">文字:</span>
+                  <input type="number" value="${blk.fontSize}" min="9" max="22" oninput="updateBlockProp(${idx}, 'fontSize', this.value)" class="w-11 text-xs border border-slate-300 rounded px-1 py-0.5 text-center bg-white">
+                </div>
+                <select onchange="updateBlockProp(${idx}, 'bg', this.value)" class="text-xs border border-slate-300 rounded-md px-1.5 py-1 bg-white">
+                  <option value="none" ${blk.bg === 'none' ? 'selected' : ''}>白紙</option>
+                  <option value="grid" ${blk.bg === 'grid' ? 'selected' : ''}>5mm方眼</option>
+                  <option value="lined" ${blk.bg === 'lined' ? 'selected' : ''}>横罫線</option>
+                </select>
+              </div>
+            </div>
+            <input type="text" value="${escapeHtml(blk.text)}" oninput="updateBlockProp(${idx}, 'text', this.value)" placeholder="参考資料の指示文（空欄可）" class="w-full text-xs border border-slate-300 rounded-md px-2.5 py-1.5 bg-white">
+            <div class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 rounded-lg p-3 text-center transition cursor-pointer"
+                 onclick="document.getElementById('blk-img-inp-${idx}').click()"
+                 ondragover="event.preventDefault(); this.classList.add('border-blue-500','bg-blue-50');"
+                 ondragleave="this.classList.remove('border-blue-500','bg-blue-50');"
+                 ondrop="handleBlockDrop(event, ${idx})">
+              <input type="file" id="blk-img-inp-${idx}" accept="image/*" multiple onchange="handleBlockImageFiles(${idx}, this.files)" class="hidden">
+              <div class="flex flex-col items-center justify-center gap-1 text-slate-600">
+                <i data-lucide="image-plus" class="w-5 h-5 text-blue-600"></i>
+                <p class="text-xs font-bold">クリックして画像を追加 / ドラッグ＆ドロップ</p>
+                <p class="text-[10px] text-slate-400">※貼った順に「資料１」「資料２」…と自動採番（Ctrl+V貼付も可）</p>
+              </div>
+            </div>
+            <div class="space-y-2">${imagesListHtml}</div>
+            <div class="flex items-center gap-2 pt-1">
+              <span class="text-[11px] font-bold text-slate-500">枠の最小高さ:</span>
+              <input type="range" min="60" max="420" value="${blk.height}" oninput="updateBlockProp(${idx}, 'height', this.value)" class="flex-1">
+              <span id="blk-height-val-${idx}" class="text-[11px] text-slate-600 w-10 text-right">${blk.height}px</span>
+            </div>
+          `;
+        } else if (blk.type === 'kw') {
+          let kwRowsHtml = '';
+          (blk.keywords || []).forEach((item, kwIdx) => {
+            kwRowsHtml += `
+              <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-md p-1.5">
+                <span class="text-xs font-bold text-emerald-700 w-5 text-center shrink-0">${getCircledNumber(kwIdx)}</span>
+                <input type="text" value="${escapeHtml(item.word)}" oninput="updateBlockKeyword(${idx}, ${kwIdx}, 'word', this.value)" placeholder="重要語句" class="w-1/3 text-xs font-bold border border-slate-300 rounded px-2 py-1 bg-white">
+                <input type="text" value="${escapeHtml(item.desc)}" oninput="updateBlockKeyword(${idx}, ${kwIdx}, 'desc', this.value)" placeholder="説明文（ルビ可）" class="flex-1 text-xs border border-slate-300 rounded px-2 py-1 bg-white min-w-0">
+                <button type="button" onclick="removeBlockKeyword(${idx}, ${kwIdx})" class="text-slate-400 hover:text-rose-600 p-1 shrink-0">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            `;
+          });
+
+          bodyHtml = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1">
+                  <span class="text-[11px] text-slate-500 font-bold">文字:</span>
+                  <input type="number" value="${blk.fontSize}" min="10" max="24" oninput="updateBlockProp(${idx}, 'fontSize', this.value)" class="w-11 text-xs border border-slate-300 rounded px-1 py-0.5 text-center bg-white">
+                </div>
+                <select onchange="updateBlockProp(${idx}, 'blankWidth', this.value)" class="text-[11px] border border-slate-300 rounded px-1.5 py-0.5 bg-white">
+                  <option value="normal" ${blk.blankWidth === 'normal' ? 'selected' : ''}>空欄幅:標準</option>
+                  <option value="wide" ${blk.blankWidth === 'wide' ? 'selected' : ''}>空欄幅:広め</option>
+                </select>
+              </div>
+              <button type="button" onclick="insertRubyAtSelection()" class="px-2 py-0.5 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded text-[10px]">
+                選択文字にルビ挿入
+              </button>
+            </div>
+
+            <div class="p-2.5 bg-emerald-50/50 border border-emerald-200 rounded-lg space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="flex items-center gap-1.5 text-xs font-bold text-emerald-900 cursor-pointer">
+                  <input type="checkbox" ${blk.showList ? 'checked' : ''} onchange="updateBlockProp(${idx}, 'showList', this.checked)" class="rounded text-emerald-600">
+                  <span>A. 単語リスト（「 」…説明）を表示</span>
+                </label>
+                <span class="text-[10px] font-bold text-emerald-700">①〜順番に採番</span>
+              </div>
+              <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">${kwRowsHtml}</div>
+              <button type="button" onclick="addBlockKeyword(${idx})" class="w-full py-1.5 bg-white hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-md border border-emerald-300 flex items-center justify-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> 単語リスト項目を追加
+              </button>
+            </div>
+
+            <div class="p-2.5 bg-amber-50/50 border border-amber-200 rounded-lg space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="flex items-center gap-1.5 text-xs font-bold text-amber-900 cursor-pointer">
+                  <input type="checkbox" ${blk.showCloze ? 'checked' : ''} onchange="updateBlockProp(${idx}, 'showCloze', this.checked)" class="rounded text-amber-600">
+                  <span>B. 穴埋め追加文章を表示（続き番号）</span>
+                </label>
+                <button type="button" onclick="wrapBlockClozeSelection(${idx})" class="px-2 py-0.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-bold rounded">
+                  選択文字を空欄化 「「 」」
+                </button>
+              </div>
+              <p class="text-[10px] text-amber-800">※空欄にしたい語句を <b>「「語句」」</b> で囲むと、単語リストの続き番号が自動で入ります。</p>
+              <textarea id="blk-cloze-ta-${idx}" rows="3" oninput="updateBlockProp(${idx}, 'clozeText', this.value)" class="w-full text-xs border border-slate-300 rounded-md p-2 leading-relaxed bg-white">${escapeHtml(blk.clozeText)}</textarea>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="flex items-center justify-between gap-2">
+              <select onchange="updateBlockProp(${idx}, 'style', this.value)" class="text-xs border border-slate-300 rounded px-2 py-1 bg-white">
+                <option value="box" ${blk.style === 'box' ? 'selected' : ''}>囲み枠</option>
+                <option value="grid" ${blk.style === 'grid' ? 'selected' : ''}>5mm方眼</option>
+                <option value="lined" ${blk.style === 'lined' ? 'selected' : ''}>横罫線</option>
+                <option value="plain" ${blk.style === 'plain' ? 'selected' : ''}>枠なしテキスト</option>
+              </select>
+              <div class="flex items-center gap-1">
+                <span class="text-[11px] text-slate-500 font-bold">文字:</span>
+                <input type="number" min="9" max="22" value="${blk.fontSize}" oninput="updateBlockProp(${idx}, 'fontSize', this.value)" class="w-11 text-xs border border-slate-300 rounded px-1 py-0.5 text-center bg-white">
+                <span class="text-[10px] text-slate-400">px</span>
+              </div>
+            </div>
+            <textarea rows="2" oninput="updateBlockProp(${idx}, 'content', this.value)" placeholder="枠内に印字する問題文や指示文（手書きスペースにする場合は空欄）" class="w-full text-xs border border-slate-300 rounded p-2 bg-white">${escapeHtml(blk.content)}</textarea>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-500 font-bold">枠の高さ:</span>
+              <input type="range" min="30" max="260" value="${blk.height}" oninput="updateBlockProp(${idx}, 'height', this.value)" class="flex-1">
+              <span id="blk-height-val-${idx}" class="text-[11px] text-slate-600 w-10 text-right">${blk.height}px</span>
+            </div>
+          `;
+        }
+
+        card.innerHTML = headerHtml + bodyHtml;
+        container.appendChild(card);
+      });
+
+      lucide.createIcons();
+    }
+
+    // ==================== 4分野プリセット ====================
+    const presets = {
+      A: {
+        grade: '１', number: '1', field: '材料と加工の技術', fieldNum: '①',
+        otherText: '教科書 P.42〜45 ／ 定規を持参',
+        goal: '材料の特徴と加工法の関係を理解し、目的に合った構想図(こうそうず)を描けるようになろう。',
+        refText: '下の資料を参考に、キャビネット図と等角図の描き方の違いをまとめよう。',
+        keywords: [
+          { word: 'キャビネット図', desc: '正面を実形で描き、奥行きを45度斜めに実際の長さの半分で描く図法。' },
+          { word: '等角図(とうかくず)', desc: '互いに120度をなす3つの軸に沿って、実寸の比率で描く立体図法。' }
+        ],
+        clozeText: '直角の測定やけがき、寸法の計測に使うL字型の金属製定規を「「さしがね」」という。'
+      },
+      B: {
+        grade: '２', number: '1', field: '生物育成の技術', fieldNum: '①',
+        otherText: '教科書 P.98〜101 ／ 観察カード提出',
+        goal: '作物の生育環境を適切に管理するための育成技術について理解しよう。',
+        refText: '作物の成長に必要な光・温度・水分の管理ポイントを下の枠に図示しよう。',
+        keywords: [
+          { word: '光合成(こうごうせい)', desc: '植物が光のエネルギーを使って水と二酸化炭素から養分をつくる働き。' },
+          { word: '追肥(ついひ)', desc: '作物の生育途中に不足した養分を補うために与える肥料。' }
+        ],
+        clozeText: '同じ場所で同じ種類の作物を続けて栽培することで生育が悪くなる現象を「「連作障害(れんさくしょうがい)」」という。'
+      },
+      C: {
+        grade: '２', number: '2', field: 'エネルギー変換の技術', fieldNum: '②',
+        otherText: '教科書 P.148〜151 ／ 最後にQRで振り返り',
+        goal: '電気回路の基本と安全な利用方法について理解し、事故を未然に防ごう。',
+        refText: '下の資料を見て、電流の流れと危険なつなぎ方をチェックしよう。',
+        keywords: [
+          { word: '短絡(たんらく)（ショート）', desc: '負荷を通らずに電線同士が直接つながり、過大な電流が流れる現象。' },
+          { word: 'トラッキング現象', desc: 'コンセントとプラグの隙間に溜まったほこりと湿気で発火する現象。' }
+        ],
+        clozeText: '電気機器が安全に正常動作するために定められた消費電力の基準値を「「定格電力(ていかくでんりょく)」」という。'
+      },
+      D: {
+        grade: '３', number: '1', field: '情報の技術', fieldNum: '①',
+        otherText: '教科書 P.194〜197 ／ ノート P.40',
+        goal: 'コンピュータの基本的な構成と、ソフトウェアの役割について理解しよう。',
+        refText: '下の資料を見て、ハードウェアとソフトウェアの関係を整理しよう。',
+        keywords: [
+          { word: 'ハードウェア', desc: 'コンピュータ本体やキーボード、ディスプレイなどの物理的な装置。' },
+          { word: 'ソフトウェア', desc: 'コンピュータを動かすためのプログラムやデータの総称。' }
+        ],
+        clozeText: '文書作成や表計算など、特定の目的のために使われるアプリケーションソフトウェアを略して「「アプリ」」という。また、機器全体を管理する基本ソフトウェアを「「OS」」という。'
+      }
+    };
+
+    function loadPreset(key) {
+      const p = presets[key];
+      if (!p) return;
+      document.getElementById('inp-grade').value = p.grade;
+      document.getElementById('inp-number').value = p.number;
+      setFieldValue(p.field);
+      document.getElementById('inp-field-num').value = p.fieldNum || '①';
+      document.getElementById('inp-other-text').value = p.otherText;
+      document.getElementById('inp-goal').value = p.goal;
+
+      const refBlk = state.blocks.find(b => b.type === 'ref');
+      if (refBlk) refBlk.text = p.refText;
+
+      const kwBlk = state.blocks.find(b => b.type === 'kw');
+      if (kwBlk) {
+        kwBlk.keywords = JSON.parse(JSON.stringify(p.keywords));
+        kwBlk.clozeText = p.clozeText;
+        kwBlk.showList = true;
+        kwBlk.showCloze = true;
+      }
+
+      renderBlockEditors();
+      updatePreview();
+    }
+
+    // ==================== 分野選択・自由入力制御 ====================
+    function handleFieldSelect() {
+      const sel = document.getElementById('inp-field-select');
+      const customInp = document.getElementById('inp-field-custom');
+      if (sel.value === '__custom__') {
+        customInp.classList.remove('hidden');
+        customInp.focus();
+      } else {
+        customInp.classList.add('hidden');
+      }
+      updatePreview();
+    }
+
+    function setFieldNum(val) {
+      document.getElementById('inp-field-num').value = val;
+      updatePreview();
+    }
+
+    function getCurrentFieldText() {
+      const sel = document.getElementById('inp-field-select');
+      if (sel.value === '__custom__') {
+        return document.getElementById('inp-field-custom').value || '';
+      }
+      return sel.value;
+    }
+
+    function setFieldValue(val) {
+      const sel = document.getElementById('inp-field-select');
+      const customInp = document.getElementById('inp-field-custom');
+      const options = Array.from(sel.options).map(o => o.value);
+      if (options.includes(val) && val !== '__custom__') {
+        sel.value = val;
+        customInp.classList.add('hidden');
+      } else {
+        sel.value = '__custom__';
+        customInp.value = val;
+        customInp.classList.remove('hidden');
+      }
+    }
+
+    // ==================== 表示モード・用紙スタイル ====================
+    function setSheetMode(mode) {
+      state.sheetMode = mode;
+      document.getElementById('btn-mode-student').className = mode === 'student'
+        ? 'px-3 py-1 text-xs font-bold rounded-md bg-blue-600 text-white transition'
+        : 'px-3 py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition';
+      document.getElementById('btn-mode-teacher').className = mode === 'teacher'
+        ? 'px-3 py-1 text-xs font-bold rounded-md bg-rose-600 text-white transition'
+        : 'px-3 py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition';
+      updatePreview();
+    }
+
+    function updatePaperStyle() {
+      const font = document.getElementById('inp-font').value;
+      const orient = document.getElementById('inp-orientation').value;
+      const margin = document.getElementById('inp-margin').value;
+
+      document.body.classList.toggle('print-font-sans', font === 'sans');
+      const sheet = document.getElementById('a4-sheet');
+      sheet.classList.toggle('landscape', orient === 'landscape');
+      sheet.classList.toggle('margin-narrow', margin === 'narrow');
+
+      let pageStyle = document.getElementById('dynamic-page-style');
+      if (!pageStyle) {
+        pageStyle = document.createElement('style');
+        pageStyle.id = 'dynamic-page-style';
+        document.head.appendChild(pageStyle);
+      }
+      pageStyle.textContent = `@media print { @page { size: A4 ${orient}; margin: 0; } }`;
+      checkOverflow();
+      saveToAutoStorage();
+    }
+
+    function buildLearningSiteUrl() {
+      const raw = document.getElementById('inp-qr1-url').value.trim();
+      if (!raw) return '';
+      const passParams = document.getElementById('chk-pass-params').checked;
+      if (!passParams) return raw;
+      try {
+        const u = new URL(raw);
+        const goal = document.getElementById('inp-goal').value.trim();
+        const kwBlk = state.blocks.find(b => b.type === 'kw');
+        const kwList = kwBlk ? kwBlk.keywords.map(k => k.word.replace(/[\(（].*?[\)）]/g, '')).filter(Boolean).join(',') : '';
+        if (goal) u.searchParams.set('goal', goal);
+        if (kwList) u.searchParams.set('kw', kwList);
+        return u.toString();
+      } catch (e) {
+        return raw;
+      }
+    }
+
+    // ==================== プレビュー描画更新 ====================
+    function updatePreview() {
+      // ヘッダー
+      document.getElementById('out-grade').textContent = document.getElementById('inp-grade').value;
+      document.getElementById('out-number').textContent = document.getElementById('inp-number').value;
+      document.getElementById('out-field').textContent = getCurrentFieldText();
+      document.getElementById('out-field-num').textContent = document.getElementById('inp-field-num').value;
+
+      // 教師用バッジ
+      document.getElementById('out-mode-badge').classList.toggle('hidden', state.sheetMode !== 'teacher');
+
+      // 記名枠の高さ
+      const nameH = document.getElementById('inp-name-height').value;
+      document.getElementById('name-height-val').textContent = nameH + 'px';
+      document.getElementById('out-name-box').style.height = nameH + 'px';
+
+      // その他
+      const otherSize = document.getElementById('size-other').value + 'px';
+      const outOther = document.getElementById('out-other-text');
+      const otherVal = document.getElementById('inp-other-text').value;
+      outOther.innerHTML = formatTextWithRuby(otherVal);
+      outOther.style.fontSize = otherSize;
+      document.getElementById('out-other-box').classList.toggle('hidden', !otherVal.trim());
+
+      // 右上 QR 1
+      const qr1Label = document.getElementById('inp-qr1-label').value;
+      const qr1Url = buildLearningSiteUrl();
+      const qr1Box = document.getElementById('out-qr1-box');
+      if (qr1Url) {
+        qr1Box.classList.remove('hidden');
+        document.getElementById('out-qr1-label').textContent = qr1Label;
+        renderQrSvg('qr-1', qr1Url);
+      } else {
+        qr1Box.classList.add('hidden');
+      }
+
+      // 右上 QR 2
+      const qr2Label = document.getElementById('inp-qr2-label').value;
+      const qr2Url = document.getElementById('inp-qr2-url').value.trim();
+      const qr2Box = document.getElementById('out-qr2-box');
+      if (qr2Url) {
+        qr2Box.classList.remove('hidden');
+        document.getElementById('out-qr2-label').textContent = qr2Label;
+        renderQrSvg('qr-2', qr2Url);
+      } else {
+        qr2Box.classList.add('hidden');
+      }
+
+      // 【目標】
+      const goalSize = document.getElementById('size-goal').value + 'px';
+      const outGoal = document.getElementById('out-goal');
+      outGoal.innerHTML = formatTextWithRuby(document.getElementById('inp-goal').value);
+      outGoal.style.fontSize = goalSize;
+
+      // 動的ブロック（１、２、３…）のプレビュー描画
+      const outBlocks = document.getElementById('out-blocks-container');
+      outBlocks.innerHTML = '';
+
+      state.blocks.forEach((blk, idx) => {
+        const zenNum = toZenkakuNum(idx + 1);
+        const headingText = blk.title ? `${zenNum}、${blk.title}` : `${zenNum}、`;
+        const secWrap = document.createElement('div');
+        secWrap.className = 'shrink-0';
+
+        if (blk.type === 'ref') {
+          const bgClass = blk.bg === 'grid' ? 'bg-grid-5mm' : blk.bg === 'lined' ? 'bg-lined-8mm' : 'bg-white';
+          let imgsHtml = '';
+          (blk.images || []).forEach((img, imgIdx) => {
+            const imgZen = toZenkakuNum(imgIdx + 1);
+            const labelHtml = img.caption ? `資料${imgZen} ${formatTextWithRuby(img.caption)}` : `資料${imgZen}`;
+            imgsHtml += `
+              <figure style="width:${img.width}%;" class="flex flex-col items-center">
+                <img src="${img.src}" class="w-full h-auto object-contain max-h-[320px]">
+                <figcaption class="text-[11px] font-bold mt-1 text-center">${labelHtml}</figcaption>
+              </figure>
+            `;
+          });
+
+          secWrap.innerHTML = `
+            <div class="flex items-baseline justify-between gap-2 mb-1">
+              <span class="font-bold text-sm shrink-0">${formatTextWithRuby(headingText)}</span>
+              <span class="text-slate-900 flex-1 text-right" style="font-size:${blk.fontSize}px;">${formatTextWithRuby(blk.text)}</span>
+            </div>
+            <div class="w-full border border-black p-2 flex flex-wrap items-start justify-center gap-3 overflow-hidden ${bgClass}" style="min-height:${blk.height}px;">
+              ${imgsHtml}
+            </div>
+          `;
+        } else if (blk.type === 'kw') {
+          const blankWide = blk.blankWidth === 'wide';
+          const bracketMinW = blankWide ? '200px' : '150px';
+          const inlineMinW = blankWide ? '145px' : '105px';
+          let currentNumIndex = 0;
+
+          let listHtml = '';
+          if (blk.showList && (blk.keywords || []).length > 0) {
+            let rows = '';
+            blk.keywords.forEach(item => {
+              const cNum = getCircledNumber(currentNumIndex++);
+              const wordHtml = state.sheetMode === 'teacher'
+                ? `<span class="text-red-600">${formatTextWithRuby(item.word)}</span>`
+                : `<span class="opacity-0 select-none">${escapeHtml(item.word || '   ')}</span>`;
+              rows += `
+                <div class="flex items-baseline leading-relaxed">
+                  <span class="font-bold mr-1.5 shrink-0">${cNum}</span>
+                  <div class="kw-bracket-simple shrink-0" style="min-width:${bracketMinW};">
+                    <span class="kagi">「</span>
+                    <span class="inner-word">${wordHtml}</span>
+                    <span class="kagi">」</span>
+                  </div>
+                  <span class="mx-1 font-bold">…</span>
+                  <span class="flex-1">${formatTextWithRuby(item.desc)}</span>
+                </div>
+              `;
+            });
+            listHtml = `<div class="space-y-1.5 pl-1" style="font-size:${blk.fontSize}px;">${rows}</div>`;
+          }
+
+          let clozeHtml = '';
+          if (blk.showCloze && (blk.clozeText || '').trim()) {
+            const tokens = [];
+            const tokenized = blk.clozeText.replace(/「「(.*?)」」/g, (_, inner) => {
+              const tIdx = tokens.length;
+              tokens.push(inner);
+              return `@@BLANK_${tIdx}@@`;
+            });
+            let parsed = formatTextWithRuby(tokenized);
+            parsed = parsed.replace(/@@BLANK_(\d+)@@/g, (_, idxStr) => {
+              const word = tokens[Number(idxStr)] || '';
+              const cNum = getCircledNumber(currentNumIndex++);
+              if (state.sheetMode === 'teacher') {
+                return `<span class="inline-blank-wrap" style="min-width:${inlineMinW};"><span class="inline-blank-num">${cNum}</span><span class="inline-blank-text text-red-600">${formatTextWithRuby(word)}</span></span>`;
+              } else {
+                return `<span class="inline-blank-wrap" style="min-width:${inlineMinW};"><span class="inline-blank-num">${cNum}</span><span class="inline-blank-text opacity-0 select-none">${escapeHtml(word || '  ')}</span></span>`;
+              }
+            });
+            clozeHtml = `<div class="border border-black rounded px-3 py-2 leading-loose whitespace-pre-wrap bg-white" style="font-size:${blk.fontSize}px;">${parsed}</div>`;
+          }
+
+          secWrap.innerHTML = `
+            <div class="font-bold text-sm mb-1.5">${formatTextWithRuby(headingText)}</div>
+            <div class="space-y-2">${listHtml}${clozeHtml}</div>
+          `;
+        } else {
+          const styleClass = blk.style === 'grid'
+            ? 'border border-black bg-grid-5mm p-2'
+            : blk.style === 'lined'
+              ? 'border border-black bg-lined-8mm p-2'
+              : blk.style === 'plain'
+                ? 'px-1 py-0.5'
+                : 'border border-black p-2 bg-white';
+
+          secWrap.innerHTML = `
+            <div class="font-bold text-sm mb-1">${formatTextWithRuby(headingText)}</div>
+            <div class="w-full whitespace-pre-wrap leading-relaxed ${styleClass}" style="min-height:${blk.height}px; font-size:${blk.fontSize}px;">${formatTextWithRuby(blk.content)}</div>
+          `;
+        }
+
+        outBlocks.appendChild(secWrap);
+      });
+
+      checkOverflow();
+      saveToAutoStorage();
+    }
+
+    function checkOverflow() {
+      const sheet = document.getElementById('a4-sheet');
+      const inner = document.getElementById('a4-inner-content');
+      const isOverflow = inner.scrollHeight > sheet.clientHeight + 2;
+      document.getElementById('overflow-warning').classList.toggle('hidden', !isOverflow);
+    }
+
+    // ==================== 全消し機能 ====================
+    function clearAllConfirm() {
+      if (!confirm('入力した目標・参考資料・画像・重要ワード・URL・追加項目をすべて消去して白紙に戻しますか？')) return;
+      document.getElementById('inp-number').value = '';
+      setFieldValue('');
+      document.getElementById('inp-field-num').value = '';
+      document.getElementById('inp-qr1-label').value = '学習サイト';
+      document.getElementById('inp-qr1-url').value = '';
+      document.getElementById('inp-qr2-label').value = '振り返り';
+      document.getElementById('inp-qr2-url').value = '';
+      document.getElementById('inp-other-text').value = '';
+      document.getElementById('inp-goal').value = '';
+      state.blocks = [
+        { id: 'blk_ref_clear', type: 'ref', title: '参考資料', text: '', bg: 'none', height: 180, fontSize: 12, images: [] },
+        { id: 'blk_kw_clear', type: 'kw', title: '重要ワード', fontSize: 13, blankWidth: 'normal', showList: true, showCloze: false, keywords: [{ word: '', desc: '' }, { word: '', desc: '' }], clozeText: '' }
+      ];
+      setSheetMode('student');
+      renderBlockEditors();
+      updatePreview();
+    }
+
+    // ==================== 学習サイトURL・AI問題抽出＆選択ピッカー ====================
+    function openAiModal() {
+      document.getElementById('ai-source-url').value = document.getElementById('inp-qr1-url').value;
+      document.getElementById('ai-modal').classList.remove('hidden');
+      generateAiPrompt();
+    }
+
+    function closeAiModal() {
+      document.getElementById('ai-modal').classList.add('hidden');
+    }
+
+    function generateAiPrompt() {
+      const url = document.getElementById('ai-source-url').value.trim();
+      const topic = document.getElementById('ai-topic').value.trim() || '学習サイトの内容';
+      const prompt = `あなたは中学校技術・家庭科（技術分野）の教員です。
+${url ? `以下の学習サイトURLの内容を分析し、` : ''}題材「${topic}」から定期テストに出題しやすい重要語句と穴埋め文章を抽出し、教員が選べるように候補を複数提案してください。
+${url ? `参照URL: ${url}\n` : ''}
+【条件】
+・プリントでは「A. 単語リスト」の後に続けて「B. 穴埋め追加文章」が連番（①②③…）で並びます。内容が重複しないよう役割を分けて作成してください。
+・中学生が読みやすいよう、難しい漢字には「漢字(ふりがな)」の形式でルビを振ってください（例：制御(せいぎょ)）。
+・出力は以下のJSON形式のみとしてください。
+
+{
+  "goal": "本時の学習目標（1文）",
+  "wordCandidates": [
+    { "word": "重要語句1", "desc": "生徒に書かせるための簡潔な説明文" },
+    { "word": "重要語句2", "desc": "生徒に書かせるための簡潔な説明文" },
+    { "word": "重要語句3", "desc": "生徒に書かせるための簡潔な説明文" },
+    { "word": "重要語句4", "desc": "生徒に書かせるための簡潔な説明文" }
+  ],
+  "clozeCandidates": [
+    {
+      "label": "基本確認パターン",
+      "text": "重要語句を 「「重要語句」」 のように全角二重カギカッコで囲んだ2〜3行の穴埋め追加文章"
+    },
+    {
+      "label": "定期テスト応用パターン",
+      "text": "テストに出やすい表現を使い、空欄にする語句を 「「重要語句」」 で囲んだ2〜3行の穴埋め追加文章"
+    }
+  ]
+}`;
+      document.getElementById('ai-prompt-output').value = prompt;
+    }
+
+    function copyAiPrompt() {
+      const txt = document.getElementById('ai-prompt-output').value;
+      navigator.clipboard.writeText(txt).then(() => alert('AIプロンプトをコピーしました！Gemini等に貼り付けて実行してください。'));
+    }
+
+    function fillSampleAiCandidates() {
+      const sample = {
+        goal: "コンピュータの基本的な構成(こうせい)と、ソフトウェアの役割(やくわり)について理解しよう。",
+        wordCandidates: [
+          { word: "ハードウェア", desc: "コンピュータ本体やキーボード、ディスプレイなどの物理的な装置(そうち)。" },
+          { word: "ソフトウェア", desc: "コンピュータを動かすためのプログラムやデータの総称(そうしょう)。" },
+          { word: "主記憶装置(しゅきおくそうち)", desc: "CPUが処理するプログラムやデータを一時的に記憶する装置（メモリ）。" },
+          { word: "補助記憶装置(ほじょきおくそうち)", desc: "電源を切ってもデータを保存しておける装置（SSDやHDDなど）。" }
+        ],
+        clozeCandidates: [
+          {
+            label: "基本確認パターン（ソフトウェアの種類）",
+            text: "文書作成や表計算など、特定の目的のために使われるアプリケーションソフトウェアを略して「「アプリ」」という。また、機器全体を管理する基本ソフトウェアを「「OS」」という。"
+          },
+          {
+            label: "定期テスト応用パターン（五大装置のはたらき）",
+            text: "コンピュータの頭脳として計算や制御(せいぎょ)を行う装置を「「CPU（演算・制御装置）」」といい、キーボードやマウスなどのデータをとりこむ装置を「「入力装置(にゅうりょくそうち)」」という。"
+          }
+        ]
+      };
+      document.getElementById('ai-json-input').value = JSON.stringify(sample, null, 2);
+      parseAiCandidates();
+    }
+
+    function parseAiCandidates() {
+      try {
+        const raw = document.getElementById('ai-json-input').value.trim();
+        const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '');
+        const d = JSON.parse(cleaned);
+        state.aiParsedData = d;
+
+        document.getElementById('pick-goal-text').value = d.goal || '';
+        document.getElementById('pick-goal-chk').checked = Boolean(d.goal);
+
+        const wList = document.getElementById('pick-words-list');
+        wList.innerHTML = '';
+        (d.wordCandidates || []).forEach((item, idx) => {
+          const row = document.createElement('label');
+          row.className = 'flex items-start gap-2 p-2 bg-slate-50 hover:bg-emerald-50 border border-slate-200 rounded-lg cursor-pointer text-xs';
+          row.innerHTML = `
+            <input type="checkbox" class="pick-word-chk mt-0.5 rounded text-emerald-600" data-idx="${idx}" ${idx < 2 ? 'checked' : ''}>
+            <div class="flex-1">
+              <span class="font-bold text-slate-900">「${escapeHtml(item.word)}」</span>
+              <span class="text-slate-600">… ${escapeHtml(item.desc)}</span>
+            </div>
+          `;
+          wList.appendChild(row);
+        });
+
+        const cList = document.getElementById('pick-cloze-list');
+        cList.innerHTML = '';
+        (d.clozeCandidates || []).forEach((item, idx) => {
+          const card = document.createElement('label');
+          card.className = 'block p-2.5 bg-slate-50 hover:bg-indigo-50 border border-slate-200 rounded-lg cursor-pointer text-xs space-y-1';
+          card.innerHTML = `
+            <div class="flex items-center gap-2 font-bold text-indigo-900">
+              <input type="radio" name="pick-cloze-radio" value="${idx}" ${idx === 0 ? 'checked' : ''}>
+              <span>${escapeHtml(item.label || `候補 ${idx + 1}`)}</span>
+            </div>
+            <p class="text-slate-700 leading-relaxed pl-5">${escapeHtml(item.text)}</p>
+          `;
+          cList.appendChild(card);
+        });
+
+        document.getElementById('ai-picker-area').classList.remove('hidden');
+      } catch (e) {
+        alert('JSONの形式が正しくありません。AIの出力した { ... } を貼り付けてください。');
+      }
+    }
+
+    function applyPickedItems(mode) {
+      const d = state.aiParsedData;
+      if (!d) return;
+
+      if (document.getElementById('pick-goal-chk').checked) {
+        document.getElementById('inp-goal').value = document.getElementById('pick-goal-text').value;
+      }
+
+      let kwBlk = state.blocks.find(b => b.type === 'kw');
+      if (!kwBlk) {
+        addBlock('kw');
+        kwBlk = state.blocks[state.blocks.length - 1];
+      }
+
+      const selectedWords = [];
+      document.querySelectorAll('.pick-word-chk:checked').forEach(chk => {
+        const item = d.wordCandidates[Number(chk.dataset.idx)];
+        if (item) selectedWords.push({ word: item.word, desc: item.desc });
+      });
+
+      if (selectedWords.length > 0) {
+        if (mode === 'append') {
+          kwBlk.keywords = kwBlk.keywords.concat(selectedWords);
+        } else {
+          kwBlk.keywords = selectedWords;
+        }
+        kwBlk.showList = true;
+      }
+
+      const selectedClozeRadio = document.querySelector('input[name="pick-cloze-radio"]:checked');
+      if (selectedClozeRadio && d.clozeCandidates) {
+        const cItem = d.clozeCandidates[Number(selectedClozeRadio.value)];
+        if (cItem) {
+          kwBlk.clozeText = cItem.text;
+          kwBlk.showCloze = true;
+        }
+      }
+
+      renderBlockEditors();
+      updatePreview();
+      closeAiModal();
+    }
+
+    // ==================== オートセーブ・ファイル保存 ====================
+    function gatherCurrentData() {
+      return {
+        grade: document.getElementById('inp-grade').value,
+        number: document.getElementById('inp-number').value,
+        field: getCurrentFieldText(),
+        fieldNum: document.getElementById('inp-field-num').value,
+        nameH: document.getElementById('inp-name-height').value,
+        paper: {
+          font: document.getElementById('inp-font').value,
+          orientation: document.getElementById('inp-orientation').value,
+          margin: document.getElementById('inp-margin').value
+        },
+        qr1Label: document.getElementById('inp-qr1-label').value,
+        qr1Url: document.getElementById('inp-qr1-url').value,
+        passParams: document.getElementById('chk-pass-params').checked,
+        qr2Label: document.getElementById('inp-qr2-label').value,
+        qr2Url: document.getElementById('inp-qr2-url').value,
+        otherText: document.getElementById('inp-other-text').value,
+        goal: document.getElementById('inp-goal').value,
+        blocks: state.blocks,
+        sizes: {
+          other: document.getElementById('size-other').value,
+          goal: document.getElementById('size-goal').value
+        }
+      };
+    }
+
+    function applyDataToUi(d) {
+      document.getElementById('inp-grade').value = d.grade ?? '２';
+      document.getElementById('inp-number').value = d.number ?? '';
+      setFieldValue(d.field ?? '情報の技術');
+      document.getElementById('inp-field-num').value = d.fieldNum ?? '①';
+      document.getElementById('inp-name-height').value = d.nameH ?? 34;
+
+      if (d.paper) {
+        document.getElementById('inp-font').value = d.paper.font || 'serif';
+        document.getElementById('inp-orientation').value = d.paper.orientation || 'portrait';
+        document.getElementById('inp-margin').value = d.paper.margin || 'normal';
+      }
+
+      document.getElementById('inp-qr1-label').value = d.qr1Label ?? '学習サイト';
+      document.getElementById('inp-qr1-url').value = d.qr1Url ?? '';
+      if (typeof d.passParams === 'boolean') document.getElementById('chk-pass-params').checked = d.passParams;
+      document.getElementById('inp-qr2-label').value = d.qr2Label ?? '振り返り';
+      document.getElementById('inp-qr2-url').value = d.qr2Url ?? '';
+      document.getElementById('inp-other-text').value = d.otherText ?? '';
+      document.getElementById('inp-goal').value = d.goal ?? '';
+      if (d.sizes) {
+        document.getElementById('size-other').value = d.sizes.other || 11;
+        document.getElementById('size-goal').value = d.sizes.goal || 14;
+      }
+
+      if (Array.isArray(d.blocks)) {
+        state.blocks = d.blocks;
+      } else {
+        // 旧バージョンJSONのマイグレーション
+        state.blocks = [
+          {
+            id: 'blk_ref_mig', type: 'ref', title: '参考資料',
+            text: d.refText || '', bg: d.refBg || 'none', height: d.refH || 175,
+            fontSize: (d.sizes && d.sizes.ref) || 12, images: Array.isArray(d.images) ? d.images : []
+          },
+          {
+            id: 'blk_kw_mig', type: 'kw', title: '重要ワード',
+            fontSize: (d.sizes && d.sizes.kw) || 13, blankWidth: d.blankWidth || 'normal',
+            showList: typeof d.showList === 'boolean' ? d.showList : true,
+            showCloze: typeof d.showCloze === 'boolean' ? d.showCloze : false,
+            keywords: Array.isArray(d.keywords) ? d.keywords : [],
+            clozeText: d.clozeText || ''
+          }
+        ];
+        if (Array.isArray(d.extraSections)) {
+          d.extraSections.forEach((sec, i) => {
+            state.blocks.push({
+              id: 'blk_ext_mig_' + i,
+              type: 'extra',
+              title: (sec.title || '').replace(/^[０-９0-9]+、/, ''),
+              content: sec.content || '',
+              style: sec.style || 'box',
+              height: sec.height || 65,
+              fontSize: sec.fontSize || 12
+            });
+          });
+        }
+      }
+
+      renderBlockEditors();
+      updatePaperStyle();
+      updatePreview();
+    }
+
+    function saveToAutoStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gatherCurrentData()));
+      } catch (e) {}
+    }
+
+    function exportJsonFile() {
+      const data = gatherCurrentData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `技術プリント_${data.grade}年_No${data.number || '1'}.json`;
+      a.click();
+    }
+
+    function importJsonFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          applyDataToUi(JSON.parse(e.target.result));
+        } catch (err) {
+          alert('ファイルの読み込みに失敗しました。');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // 初期描画
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          applyDataToUi(JSON.parse(saved));
+          lucide.createIcons();
+          return;
+        } catch (e) {}
+      }
+      renderBlockEditors();
+      updatePaperStyle();
+      updatePreview();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
