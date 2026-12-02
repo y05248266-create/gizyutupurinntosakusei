@@ -128,15 +128,24 @@
       display: block;
     }
 
-    /* 印刷設定 */
+    /* 印刷設定（白紙2枚目が出ないよう厳密制御） */
     @media print {
-      body {
+      html, body {
         background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        display: block !important;
       }
       .no-print {
         display: none !important;
+      }
+      main {
+        display: block !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
       .print-only-container {
         display: block !important;
@@ -148,7 +157,17 @@
         box-shadow: none !important;
         margin: 0 auto !important;
         border: none !important;
-        page-break-after: avoid;
+        height: 296.5mm !important;
+        page-break-inside: avoid;
+      }
+      .a4-sheet.landscape {
+        height: 209.5mm !important;
+      }
+      .a4-sheet.has-next-page {
+        page-break-after: always !important;
+      }
+      .a4-sheet.last-page {
+        page-break-after: auto !important;
       }
     }
   </style>
@@ -164,7 +183,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold leading-tight">技術プリント作成メーカー</h1>
-          <p class="text-[11px] text-slate-400">大問並び替え・削除対応 / 日本語URL完全対応QR / 単語＆穴埋め連番同期</p>
+          <p class="text-[11px] text-slate-400">A4両面印刷・大問並び替え・【連絡】教科書P.挿入・PDF英数字ファイル名対応</p>
         </div>
       </div>
 
@@ -195,7 +214,7 @@
         </label>
 
         <!-- A4印刷ボタン -->
-        <button type="button" onclick="window.print()" class="px-4 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold rounded-lg flex items-center gap-1.5 shadow transition">
+        <button type="button" onclick="triggerPrint()" class="px-4 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold rounded-lg flex items-center gap-1.5 shadow transition">
           <i data-lucide="printer" class="w-4 h-4"></i> A4印刷 / PDF保存
         </button>
 
@@ -245,10 +264,10 @@
           <div class="col-span-6">
             <label class="block text-[11px] font-bold text-slate-500 mb-1">分野名（選択 / 自由入力）</label>
             <select id="inp-field-select" onchange="handleFieldSelect()" class="w-full text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white">
-              <option value="材料と加工の技術">材料と加工の技術</option>
-              <option value="生物育成の技術">生物育成の技術</option>
-              <option value="エネルギー変換の技術">エネルギー変換の技術</option>
-              <option value="情報の技術" selected>情報の技術</option>
+              <option value="材料と加工の技術">材料と加工の技術 (A)</option>
+              <option value="生物育成の技術">生物育成の技術 (B)</option>
+              <option value="エネルギー変換の技術">エネルギー変換の技術 (C)</option>
+              <option value="情報の技術" selected>情報の技術 (D)</option>
               <option value="">分野名なし</option>
               <option value="__custom__">✎ 自由入力する...</option>
             </select>
@@ -276,11 +295,11 @@
           <span id="name-height-val" class="text-[11px] text-slate-600 w-10 text-right">34px</span>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 pt-1">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
           <div>
             <label class="block text-[11px] font-bold text-slate-500 mb-1">書体</label>
             <select id="inp-font" onchange="updatePaperStyle()" class="w-full text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white">
-              <option value="serif" selected>明朝体（標準）</option>
+              <option value="serif" selected>明朝体</option>
               <option value="sans">ゴシック体</option>
             </select>
           </div>
@@ -292,32 +311,44 @@
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-500 mb-1">余白サイズ</label>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">余白</label>
             <select id="inp-margin" onchange="updatePaperStyle()" class="w-full text-xs border border-slate-300 rounded-md px-2 py-1.5 bg-white">
               <option value="normal" selected>標準</option>
-              <option value="narrow">狭め（広く使う）</option>
+              <option value="narrow">狭め</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-blue-700 mb-1">印刷枚数</label>
+            <select id="inp-page-count" onchange="handlePageCountChange()" class="w-full text-xs font-bold border border-blue-400 bg-blue-50/60 text-blue-950 rounded-md px-2 py-1.5">
+              <option value="1" selected>1枚（片面）</option>
+              <option value="2">2枚（両面印刷）</option>
             </select>
           </div>
         </div>
       </div>
 
-      <!-- 2. その他・右上QRコード設定 -->
+      <!-- 2. 連絡・右上QRコード設定 -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3 w-full">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
           <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <i data-lucide="qr-code" class="w-4 h-4 text-indigo-600"></i> その他（記名欄の下）＆ 右上QR
+            <i data-lucide="qr-code" class="w-4 h-4 text-indigo-600"></i> 連絡（記名欄の下）＆ 右上QR
           </h2>
           <div class="flex items-center gap-1.5">
-            <span class="text-[11px] text-slate-500 font-bold">その他文字:</span>
-            <input type="number" id="size-other" value="11" min="8" max="18" oninput="updatePreview()" class="w-11 text-xs border border-slate-300 rounded px-1 py-0.5 text-center bg-white">
+            <span class="text-[11px] text-slate-500 font-bold">連絡文字:</span>
+            <input type="number" id="size-contact" value="11" min="8" max="18" oninput="updatePreview()" class="w-11 text-xs border border-slate-300 rounded px-1 py-0.5 text-center bg-white">
             <span class="text-[10px] text-slate-400">px</span>
           </div>
         </div>
 
-        <!-- その他（記名欄の下に配置） -->
-        <div>
-          <label class="block text-[11px] font-bold text-slate-500 mb-1">その他（教科書ページ・持ち物・提出案内など）</label>
-          <textarea id="inp-other-text" rows="2" oninput="updatePreview()" placeholder="例：教科書 P.194〜197 ／ ノート P.40" class="w-full text-xs border border-slate-300 rounded-md p-2 bg-white">教科書 P.194〜197 ／ ノート P.40</textarea>
+        <!-- 連絡（記名欄の下に配置 ＋ 教科書P.ワンクリック挿入） -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-[11px] font-bold text-slate-600">連絡（教科書ページ・持ち物・提出案内など）</label>
+            <button type="button" onclick="insertTextbookPage()" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[11px] font-bold rounded-md flex items-center gap-1 transition shadow-2xs">
+              <i data-lucide="book-open" class="w-3 h-3"></i> ＋ 教科書P.
+            </button>
+          </div>
+          <textarea id="inp-contact-text" rows="2" oninput="updatePreview()" placeholder="例：教科書 P.194〜197 ／ ノート P.40" class="w-full text-xs border border-slate-300 rounded-md p-2 bg-white">教科書 P.194〜197 ／ ノート P.40</textarea>
         </div>
 
         <!-- QR 1：学習サイト用 -->
@@ -359,7 +390,7 @@
         <textarea id="inp-goal" rows="2" oninput="updatePreview()" class="w-full text-xs border border-slate-300 rounded-md p-2 bg-white">コンピュータの基本的な構成と、ソフトウェアの役割について理解しよう。</textarea>
       </div>
 
-      <!-- 4. 大問ブロック管理（１、参考資料 ／ ２、重要ワード ／ ３、… の並び替え・削除・追加） -->
+      <!-- 4. 大問ブロック管理（１、参考資料 ／ ２、重要ワード ／ ３、… の並び替え・削除・追加・表裏配置） -->
       <div class="bg-slate-800 text-white rounded-xl p-3 shadow-sm flex flex-wrap items-center justify-between gap-2 w-full">
         <div class="flex items-center gap-1.5">
           <i data-lucide="arrow-up-down" class="w-4 h-4 text-amber-400"></i>
@@ -386,21 +417,27 @@
     <!-- ==================== 右側：A4プリントリアルタイムプレビュー ==================== -->
     <section class="lg:col-span-7 flex flex-col items-center pb-10 print-only-container">
       
-      <!-- はみ出し警告バナー（印刷時非表示） -->
-      <div id="overflow-warning" class="hidden no-print w-full max-w-[210mm] mb-3 bg-rose-600 text-white px-4 py-2 rounded-lg shadow flex items-center justify-between text-xs font-bold">
+      <!-- 表面はみ出し警告バナー（印刷時非表示） -->
+      <div id="overflow-warning-p1" class="hidden no-print w-full max-w-[210mm] mb-3 bg-rose-600 text-white px-4 py-2 rounded-lg shadow flex items-center justify-between text-xs font-bold">
         <span class="flex items-center gap-1.5">
-          <i data-lucide="alert-triangle" class="w-4 h-4"></i> 内容がA4用紙1枚の下端からはみ出しています！枠の高さや文字サイズを少し小さく調整してください。
+          <i data-lucide="alert-triangle" class="w-4 h-4"></i> 【表面（1枚目）】の内容がA4下端からはみ出しています！枠の高さを縮めるか、「2枚（両面印刷）」にして一部を裏面へ移してください。
         </span>
       </div>
 
-      <!-- A4用紙本体 -->
-      <div id="a4-sheet" class="a4-sheet">
-        <div id="a4-inner-content" class="flex flex-col h-full">
+      <!-- 1枚目（表面）ラベル -->
+      <div id="page1-badge" class="hidden no-print w-full max-w-[210mm] mb-1.5 flex items-center justify-between text-xs font-bold text-slate-600 px-1">
+        <span>■ 表面（1枚目）</span>
+        <span class="text-[11px] text-slate-400">※各大問カードの「表面 / 裏面」ボタンで配置先を切り替えられます</span>
+      </div>
+
+      <!-- ==================== A4用紙 1枚目（表面） ==================== -->
+      <div id="a4-sheet-1" class="a4-sheet last-page">
+        <div id="a4-inner-content-1" class="flex flex-col h-full">
           
-          <!-- ヘッダー部：左（タイトル → 横並び記名ボックス → その他）／ 右上（学習サイトQR ＋ 振り返りQR） -->
+          <!-- ヘッダー部：左（タイトル → 横並び記名ボックス → 連絡）／ 右上（学習サイトQR ＋ 振り返りQR） -->
           <div class="flex items-start justify-between gap-3 border-b-2 border-black pb-2 mb-2.5 shrink-0">
             
-            <!-- 左側ブロック：タイトル ＋ 横並び記名枠 ＋ その他枠 -->
+            <!-- 左側ブロック：タイトル ＋ 横並び記名枠 ＋ 連絡枠 -->
             <div class="flex-1 flex flex-col gap-1.5 min-w-0">
               <!-- 1段目：タイトル -->
               <div>
@@ -421,10 +458,10 @@
                 <span class="flex-1"></span>
               </div>
 
-              <!-- 3段目：その他（教科書ページ等） -->
-              <div id="out-other-box" class="border border-black px-2.5 py-1 bg-white flex items-baseline gap-2">
-                <span class="text-[11px] font-bold shrink-0">【その他】</span>
-                <div id="out-other-text" class="whitespace-pre-wrap leading-snug flex-1"></div>
+              <!-- 3段目：連絡（教科書ページ等） -->
+              <div id="out-contact-box" class="border border-black px-2.5 py-1 bg-white flex items-baseline gap-2">
+                <span class="text-[11px] font-bold shrink-0">【連絡】</span>
+                <div id="out-contact-text" class="whitespace-pre-wrap leading-snug flex-1"></div>
               </div>
             </div>
 
@@ -451,11 +488,41 @@
             <div id="out-goal" class="border-2 border-black rounded px-3 py-1.5 leading-relaxed font-medium"></div>
           </div>
 
-          <!-- 動的レンダリングされる大問出力エリア（１、２、３…並び替え・削除連動） -->
-          <div id="out-blocks-container" class="flex-1 flex flex-col gap-2.5"></div>
+          <!-- 動的レンダリングされる大問出力エリア（表面） -->
+          <div id="out-blocks-container-1" class="flex-1 flex flex-col gap-2.5"></div>
 
         </div>
       </div>
+
+      <!-- ==================== A4用紙 2枚目（裏面：両面印刷モード時のみ表示） ==================== -->
+      <div id="page2-wrapper" class="hidden w-full flex flex-col items-center mt-6 print:mt-0">
+        <!-- 裏面はみ出し警告バナー（印刷時非表示） -->
+        <div id="overflow-warning-p2" class="hidden no-print w-full max-w-[210mm] mb-3 bg-rose-600 text-white px-4 py-2 rounded-lg shadow flex items-center justify-between text-xs font-bold">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i> 【裏面（2枚目）】の内容がA4下端からはみ出しています！枠の高さや文字サイズを調整してください。
+          </span>
+        </div>
+
+        <div class="no-print w-full max-w-[210mm] mb-1.5 flex items-center justify-between text-xs font-bold text-indigo-700 px-1">
+          <span>■ 裏面（2枚目・両面印刷用）</span>
+        </div>
+
+        <div id="a4-sheet-2" class="a4-sheet last-page">
+          <div id="a4-inner-content-2" class="flex flex-col h-full">
+            <!-- 裏面ミニヘッダー（記名欄「年 組 番 名前」は不要のためタイトルのみ表示） -->
+            <div class="flex items-center justify-between border-b border-black pb-1.5 mb-2.5 shrink-0">
+              <div class="text-sm font-bold">
+                <span id="out-grade-p2">２</span>年技術プリント「<span id="out-number-p2">1</span>」<span id="out-field-p2" class="ml-1">情報の技術</span><span id="out-field-num-p2">①</span>（裏面）
+              </div>
+              <span id="out-mode-badge-p2" class="hidden px-2 py-0.5 text-[10px] font-bold bg-red-600 text-white rounded">【教師用・解答例】</span>
+            </div>
+
+            <!-- 動的レンダリングされる大問出力エリア（裏面） -->
+            <div id="out-blocks-container-2" class="flex-1 flex flex-col gap-2.5"></div>
+          </div>
+        </div>
+      </div>
+
     </section>
 
   </main>
@@ -547,7 +614,8 @@
 
   <!-- ==================== JavaScript ==================== -->
   <script>
-    const STORAGE_KEY = 'tech_worksheet_autosave_sortable_v3';
+    const STORAGE_KEY = 'tech_worksheet_autosave_duplex_v5';
+    const DEFAULT_APP_TITLE = '技術プリント作成メーカー';
 
     // 直前にフォーカスしていたテキスト入力欄を記憶（ルビ挿入ボタン用）
     let lastFocusedInput = null;
@@ -565,6 +633,7 @@
         {
           id: 'blk_ref_1',
           type: 'ref',
+          page: 1,
           title: '参考資料',
           text: '下の資料を見て、ハードウェアとソフトウェアの関係を整理しよう。',
           bg: 'none',
@@ -575,6 +644,7 @@
         {
           id: 'blk_kw_1',
           type: 'kw',
+          page: 1,
           title: '重要ワード',
           fontSize: 13,
           blankWidth: 'normal',
@@ -589,6 +659,7 @@
         {
           id: 'blk_ext_1',
           type: 'extra',
+          page: 1,
           title: '本時のまとめ・課題',
           content: '',
           style: 'box',
@@ -610,6 +681,13 @@
       return String(num).replace(/[0-9]/g, s => String.fromCharCode(s.charCodeAt(0) + 0xFEE0));
     }
 
+    // 全角英数字を半角へ変換するヘルパー（PDFファイル名用）
+    function toHalfWidthAlnum(str) {
+      return String(str || '')
+        .replace(/[０-９Ａ-Ｚａ-ｚ]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+        .replace(/[^0-9A-Za-z_-]/g, '');
+    }
+
     // 丸数字生成ヘルパー（①〜⑳、21以降は(21)形式）
     function getCircledNumber(index) {
       if (index >= 0 && index < 20) {
@@ -618,7 +696,83 @@
       return `(${index + 1})`;
     }
 
-    // UTF-8完全対応 QRコードSVG生成ヘルパー（修正版）
+    // ==================== PDF保存ファイル名（2.1.A形式）生成＆印刷実行 ====================
+    function buildPdfFilenameTitle() {
+      const gradeRaw = document.getElementById('inp-grade').value;
+      const gradeHalf = toHalfWidthAlnum(gradeRaw) || '0';
+
+      const numRaw = document.getElementById('inp-number').value;
+      const numHalf = toHalfWidthAlnum(numRaw) || '1';
+
+      const fieldText = getCurrentFieldText();
+      let fieldCode = 'X';
+      if (fieldText.includes('材料')) {
+        fieldCode = 'A';
+      } else if (fieldText.includes('生物')) {
+        fieldCode = 'B';
+      } else if (fieldText.includes('エネルギー')) {
+        fieldCode = 'C';
+      } else if (fieldText.includes('情報')) {
+        fieldCode = 'D';
+      } else {
+        const extracted = toHalfWidthAlnum(fieldText);
+        if (extracted) fieldCode = extracted.toUpperCase();
+      }
+
+      const suffix = state.sheetMode === 'teacher' ? '_teacher' : '';
+      return `${gradeHalf}.${numHalf}.${fieldCode}${suffix}`;
+    }
+
+    function triggerPrint() {
+      const pdfTitle = buildPdfFilenameTitle();
+      document.title = pdfTitle;
+      window.print();
+      setTimeout(() => {
+        document.title = DEFAULT_APP_TITLE;
+      }, 1000);
+    }
+
+    window.addEventListener('afterprint', () => {
+      document.title = DEFAULT_APP_TITLE;
+    });
+
+    // ==================== 連絡欄への「教科書 P.」ワンクリック挿入 ====================
+    function insertTextbookPage() {
+      const ta = document.getElementById('inp-contact-text');
+      const insertStr = '教科書 P.';
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+
+      if (typeof start === 'number' && typeof end === 'number') {
+        const before = ta.value.substring(0, start);
+        const after = ta.value.substring(end);
+        const needSpace = before.length > 0 && !before.endsWith(' ') && !before.endsWith(' ') && !before.endsWith('\n');
+        const prefix = needSpace ? ' ' : '';
+        ta.value = before + prefix + insertStr + after;
+        const newCursor = before.length + prefix.length + insertStr.length;
+        ta.focus();
+        ta.setSelectionRange(newCursor, newCursor);
+      } else {
+        const needSpace = ta.value.trim().length > 0;
+        ta.value = ta.value + (needSpace ? ' ' : '') + insertStr;
+        ta.focus();
+      }
+      updatePreview();
+    }
+
+    // ==================== 1枚（片面）/ 2枚（両面印刷）切替 ====================
+    function handlePageCountChange() {
+      const pageCount = Number(document.getElementById('inp-page-count').value);
+      // 1枚モードへ戻した場合は、裏面にあったブロックも自動的に表面（1枚目）へ戻す
+      if (pageCount === 1) {
+        state.blocks.forEach(b => { b.page = 1; });
+      }
+      updatePaperStyle();
+      renderBlockEditors();
+      updatePreview();
+    }
+
+    // UTF-8完全対応 QRコードSVG生成ヘルパー
     function renderQrSvg(containerId, text) {
       const container = document.getElementById(containerId);
       if (!container) return;
@@ -644,7 +798,7 @@
       return escaped.replace(/([一-龠々ヶ]+)[\(（]([ぁ-んァ-ヶー]+)[\)）]/g, '<ruby>$1<rt>$2</rt></ruby>');
     }
 
-    // ルビ挿入ヘルパー（ボタンクリックによるフォーカス喪失対策済み）
+    // ルビ挿入ヘルパー
     function insertRubyAtSelection() {
       const target = lastFocusedInput;
       if (!target || !document.body.contains(target)) {
@@ -665,13 +819,17 @@
       target.dispatchEvent(new Event('input'));
     }
 
-    // ==================== 大問ブロック操作（追加・削除・並び替え） ====================
+    // ==================== 大問ブロック操作（追加・削除・並び替え・表裏切替） ====================
     function addBlock(type) {
       const uid = 'blk_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      const pageCount = Number(document.getElementById('inp-page-count').value);
+      const defaultPage = pageCount === 2 ? 2 : 1;
+
       if (type === 'ref') {
         state.blocks.push({
           id: uid,
           type: 'ref',
+          page: defaultPage,
           title: '参考資料',
           text: '',
           bg: 'none',
@@ -683,6 +841,7 @@
         state.blocks.push({
           id: uid,
           type: 'kw',
+          page: defaultPage,
           title: '重要ワード',
           fontSize: 13,
           blankWidth: 'normal',
@@ -695,6 +854,7 @@
         state.blocks.push({
           id: uid,
           type: 'extra',
+          page: defaultPage,
           title: '本時のまとめ・課題',
           content: '',
           style: 'box',
@@ -702,6 +862,14 @@
           fontSize: 12
         });
       }
+      renderBlockEditors();
+      updatePreview();
+    }
+
+    function toggleBlockPage(idx) {
+      const blk = state.blocks[idx];
+      if (!blk) return;
+      blk.page = (blk.page === 2) ? 1 : 2;
       renderBlockEditors();
       updatePreview();
     }
@@ -734,7 +902,7 @@
       updatePreview();
     }
 
-    // 画像操作（指定した参考資料ブロックに対して実行）
+    // 画像操作
     function handleBlockImageFiles(blockIdx, files) {
       const blk = state.blocks[blockIdx];
       if (!blk || blk.type !== 'ref') return;
@@ -783,7 +951,6 @@
       updatePreview();
     }
 
-    // Ctrl+V クリップボード貼付（先頭の参考資料ブロックへ自動挿入、無ければ作成）
     window.addEventListener('paste', (e) => {
       const items = e.clipboardData?.items;
       if (!items) return;
@@ -812,7 +979,7 @@
       }
     }
 
-    // 重要ワード操作（指定した重要ワードブロックに対して実行）
+    // 重要ワード操作
     function addBlockKeyword(blockIdx) {
       const blk = state.blocks[blockIdx];
       if (!blk || blk.type !== 'kw') return;
@@ -854,6 +1021,7 @@
     function renderBlockEditors() {
       const container = document.getElementById('blocks-editor-container');
       container.innerHTML = '';
+      const isDuplex = Number(document.getElementById('inp-page-count').value) === 2;
 
       if (state.blocks.length === 0) {
         container.innerHTML = `
@@ -869,12 +1037,17 @@
         const card = document.createElement('div');
         card.className = 'bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3 w-full';
 
-        // 共通ヘッダーバー（順番番号・見出し編集・↑↓並び替え・削除）
         const badgeColor = blk.type === 'ref'
           ? 'bg-amber-100 text-amber-900 border-amber-300'
           : blk.type === 'kw'
             ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
             : 'bg-purple-100 text-purple-900 border-purple-300';
+
+        const pageBtnHtml = isDuplex
+          ? `<button type="button" onclick="toggleBlockPage(${idx})" class="px-2 py-0.5 text-[10px] font-bold rounded border transition shrink-0 ${blk.page === 2 ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-indigo-50'}" title="クリックで表裏を切り替え">
+               ${blk.page === 2 ? '裏面(2枚目)' : '表面(1枚目)'}
+             </button>`
+          : '';
 
         const headerHtml = `
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
@@ -883,6 +1056,7 @@
               <input type="text" value="${escapeHtml(blk.title)}" oninput="updateBlockProp(${idx}, 'title', this.value)" placeholder="見出しタイトル" class="flex-1 text-sm font-bold text-slate-800 border border-transparent hover:border-slate-300 focus:border-blue-400 rounded px-1.5 py-0.5 bg-transparent focus:bg-white min-w-0">
             </div>
             <div class="flex items-center gap-1 shrink-0">
+              ${pageBtnHtml}
               <button type="button" onclick="moveBlock(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded border border-slate-200 hover:bg-slate-100 disabled:opacity-30 text-slate-600" title="上へ移動">
                 <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
               </button>
@@ -1055,7 +1229,7 @@
     const presets = {
       A: {
         grade: '１', number: '1', field: '材料と加工の技術', fieldNum: '①',
-        otherText: '教科書 P.42〜45 ／ 定規を持参',
+        contactText: '教科書 P.42〜45 ／ 定規を持参',
         goal: '材料の特徴と加工法の関係を理解し、目的に合った構想図(こうそうず)を描けるようになろう。',
         refText: '下の資料を参考に、キャビネット図と等角図の描き方の違いをまとめよう。',
         keywords: [
@@ -1066,7 +1240,7 @@
       },
       B: {
         grade: '２', number: '1', field: '生物育成の技術', fieldNum: '①',
-        otherText: '教科書 P.98〜101 ／ 観察カード提出',
+        contactText: '教科書 P.98〜101 ／ 観察カード提出',
         goal: '作物の生育環境を適切に管理するための育成技術について理解しよう。',
         refText: '作物の成長に必要な光・温度・水分の管理ポイントを下の枠に図示しよう。',
         keywords: [
@@ -1077,7 +1251,7 @@
       },
       C: {
         grade: '２', number: '2', field: 'エネルギー変換の技術', fieldNum: '②',
-        otherText: '教科書 P.148〜151 ／ 最後にQRで振り返り',
+        contactText: '教科書 P.148〜151 ／ 最後にQRで振り返り',
         goal: '電気回路の基本と安全な利用方法について理解し、事故を未然に防ごう。',
         refText: '下の資料を見て、電流の流れと危険なつなぎ方をチェックしよう。',
         keywords: [
@@ -1088,7 +1262,7 @@
       },
       D: {
         grade: '３', number: '1', field: '情報の技術', fieldNum: '①',
-        otherText: '教科書 P.194〜197 ／ ノート P.40',
+        contactText: '教科書 P.194〜197 ／ ノート P.40',
         goal: 'コンピュータの基本的な構成と、ソフトウェアの役割について理解しよう。',
         refText: '下の資料を見て、ハードウェアとソフトウェアの関係を整理しよう。',
         keywords: [
@@ -1106,7 +1280,7 @@
       document.getElementById('inp-number').value = p.number;
       setFieldValue(p.field);
       document.getElementById('inp-field-num').value = p.fieldNum || '①';
-      document.getElementById('inp-other-text').value = p.otherText;
+      document.getElementById('inp-contact-text').value = p.contactText;
       document.getElementById('inp-goal').value = p.goal;
 
       const refBlk = state.blocks.find(b => b.type === 'ref');
@@ -1180,11 +1354,30 @@
       const font = document.getElementById('inp-font').value;
       const orient = document.getElementById('inp-orientation').value;
       const margin = document.getElementById('inp-margin').value;
+      const isDuplex = Number(document.getElementById('inp-page-count').value) === 2;
 
       document.body.classList.toggle('print-font-sans', font === 'sans');
-      const sheet = document.getElementById('a4-sheet');
-      sheet.classList.toggle('landscape', orient === 'landscape');
-      sheet.classList.toggle('margin-narrow', margin === 'narrow');
+
+      const sheet1 = document.getElementById('a4-sheet-1');
+      const sheet2 = document.getElementById('a4-sheet-2');
+
+      [sheet1, sheet2].forEach(sheet => {
+        sheet.classList.toggle('landscape', orient === 'landscape');
+        sheet.classList.toggle('margin-narrow', margin === 'narrow');
+      });
+
+      // 改ページクラスの制御（1枚モード時は改ページなし＝白紙2枚目を防ぐ）
+      if (isDuplex) {
+        sheet1.classList.add('has-next-page');
+        sheet1.classList.remove('last-page');
+        document.getElementById('page1-badge').classList.remove('hidden');
+        document.getElementById('page2-wrapper').classList.remove('hidden');
+      } else {
+        sheet1.classList.remove('has-next-page');
+        sheet1.classList.add('last-page');
+        document.getElementById('page1-badge').classList.add('hidden');
+        document.getElementById('page2-wrapper').classList.add('hidden');
+      }
 
       let pageStyle = document.getElementById('dynamic-page-style');
       if (!pageStyle) {
@@ -1217,27 +1410,40 @@
 
     // ==================== プレビュー描画更新 ====================
     function updatePreview() {
-      // ヘッダー
-      document.getElementById('out-grade').textContent = document.getElementById('inp-grade').value;
-      document.getElementById('out-number').textContent = document.getElementById('inp-number').value;
-      document.getElementById('out-field').textContent = getCurrentFieldText();
-      document.getElementById('out-field-num').textContent = document.getElementById('inp-field-num').value;
+      const gradeVal = document.getElementById('inp-grade').value;
+      const numVal = document.getElementById('inp-number').value;
+      const fieldVal = getCurrentFieldText();
+      const fieldNumVal = document.getElementById('inp-field-num').value;
+
+      // 表面ヘッダー
+      document.getElementById('out-grade').textContent = gradeVal;
+      document.getElementById('out-number').textContent = numVal;
+      document.getElementById('out-field').textContent = fieldVal;
+      document.getElementById('out-field-num').textContent = fieldNumVal;
+
+      // 裏面ミニヘッダー（記名欄「年 組 番 名前」は不要のためタイトルのみ）
+      document.getElementById('out-grade-p2').textContent = gradeVal;
+      document.getElementById('out-number-p2').textContent = numVal;
+      document.getElementById('out-field-p2').textContent = fieldVal;
+      document.getElementById('out-field-num-p2').textContent = fieldNumVal;
 
       // 教師用バッジ
-      document.getElementById('out-mode-badge').classList.toggle('hidden', state.sheetMode !== 'teacher');
+      const isTeacher = state.sheetMode === 'teacher';
+      document.getElementById('out-mode-badge').classList.toggle('hidden', !isTeacher);
+      document.getElementById('out-mode-badge-p2').classList.toggle('hidden', !isTeacher);
 
       // 記名枠の高さ
       const nameH = document.getElementById('inp-name-height').value;
       document.getElementById('name-height-val').textContent = nameH + 'px';
       document.getElementById('out-name-box').style.height = nameH + 'px';
 
-      // その他
-      const otherSize = document.getElementById('size-other').value + 'px';
-      const outOther = document.getElementById('out-other-text');
-      const otherVal = document.getElementById('inp-other-text').value;
-      outOther.innerHTML = formatTextWithRuby(otherVal);
-      outOther.style.fontSize = otherSize;
-      document.getElementById('out-other-box').classList.toggle('hidden', !otherVal.trim());
+      // 【連絡】
+      const contactSize = document.getElementById('size-contact').value + 'px';
+      const outContact = document.getElementById('out-contact-text');
+      const contactVal = document.getElementById('inp-contact-text').value;
+      outContact.innerHTML = formatTextWithRuby(contactVal);
+      outContact.style.fontSize = contactSize;
+      document.getElementById('out-contact-box').classList.toggle('hidden', !contactVal.trim());
 
       // 右上 QR 1
       const qr1Label = document.getElementById('inp-qr1-label').value;
@@ -1269,9 +1475,13 @@
       outGoal.innerHTML = formatTextWithRuby(document.getElementById('inp-goal').value);
       outGoal.style.fontSize = goalSize;
 
-      // 動的ブロック（１、２、３…）のプレビュー描画
-      const outBlocks = document.getElementById('out-blocks-container');
-      outBlocks.innerHTML = '';
+      // 動的ブロック（１、２、３…）の表面・裏面振り分けプレビュー描画
+      const outBlocksP1 = document.getElementById('out-blocks-container-1');
+      const outBlocksP2 = document.getElementById('out-blocks-container-2');
+      outBlocksP1.innerHTML = '';
+      outBlocksP2.innerHTML = '';
+
+      const isDuplex = Number(document.getElementById('inp-page-count').value) === 2;
 
       state.blocks.forEach((blk, idx) => {
         const zenNum = toZenkakuNum(idx + 1);
@@ -1372,7 +1582,11 @@
           `;
         }
 
-        outBlocks.appendChild(secWrap);
+        if (isDuplex && blk.page === 2) {
+          outBlocksP2.appendChild(secWrap);
+        } else {
+          outBlocksP1.appendChild(secWrap);
+        }
       });
 
       checkOverflow();
@@ -1380,10 +1594,20 @@
     }
 
     function checkOverflow() {
-      const sheet = document.getElementById('a4-sheet');
-      const inner = document.getElementById('a4-inner-content');
-      const isOverflow = inner.scrollHeight > sheet.clientHeight + 2;
-      document.getElementById('overflow-warning').classList.toggle('hidden', !isOverflow);
+      const sheet1 = document.getElementById('a4-sheet-1');
+      const inner1 = document.getElementById('a4-inner-content-1');
+      const isOverflow1 = inner1.scrollHeight > sheet1.clientHeight + 2;
+      document.getElementById('overflow-warning-p1').classList.toggle('hidden', !isOverflow1);
+
+      const isDuplex = Number(document.getElementById('inp-page-count').value) === 2;
+      if (isDuplex) {
+        const sheet2 = document.getElementById('a4-sheet-2');
+        const inner2 = document.getElementById('a4-inner-content-2');
+        const isOverflow2 = inner2.scrollHeight > sheet2.clientHeight + 2;
+        document.getElementById('overflow-warning-p2').classList.toggle('hidden', !isOverflow2);
+      } else {
+        document.getElementById('overflow-warning-p2').classList.add('hidden');
+      }
     }
 
     // ==================== 全消し機能 ====================
@@ -1396,13 +1620,15 @@
       document.getElementById('inp-qr1-url').value = '';
       document.getElementById('inp-qr2-label').value = '振り返り';
       document.getElementById('inp-qr2-url').value = '';
-      document.getElementById('inp-other-text').value = '';
+      document.getElementById('inp-contact-text').value = '';
       document.getElementById('inp-goal').value = '';
+      document.getElementById('inp-page-count').value = '1';
       state.blocks = [
-        { id: 'blk_ref_clear', type: 'ref', title: '参考資料', text: '', bg: 'none', height: 180, fontSize: 12, images: [] },
-        { id: 'blk_kw_clear', type: 'kw', title: '重要ワード', fontSize: 13, blankWidth: 'normal', showList: true, showCloze: false, keywords: [{ word: '', desc: '' }, { word: '', desc: '' }], clozeText: '' }
+        { id: 'blk_ref_clear', type: 'ref', page: 1, title: '参考資料', text: '', bg: 'none', height: 180, fontSize: 12, images: [] },
+        { id: 'blk_kw_clear', type: 'kw', page: 1, title: '重要ワード', fontSize: 13, blankWidth: 'normal', showList: true, showCloze: false, keywords: [{ word: '', desc: '' }, { word: '', desc: '' }], clozeText: '' }
       ];
       setSheetMode('student');
+      updatePaperStyle();
       renderBlockEditors();
       updatePreview();
     }
@@ -1580,18 +1806,19 @@ ${url ? `参照URL: ${url}\n` : ''}
         paper: {
           font: document.getElementById('inp-font').value,
           orientation: document.getElementById('inp-orientation').value,
-          margin: document.getElementById('inp-margin').value
+          margin: document.getElementById('inp-margin').value,
+          pageCount: document.getElementById('inp-page-count').value
         },
         qr1Label: document.getElementById('inp-qr1-label').value,
         qr1Url: document.getElementById('inp-qr1-url').value,
         passParams: document.getElementById('chk-pass-params').checked,
         qr2Label: document.getElementById('inp-qr2-label').value,
         qr2Url: document.getElementById('inp-qr2-url').value,
-        otherText: document.getElementById('inp-other-text').value,
+        contactText: document.getElementById('inp-contact-text').value,
         goal: document.getElementById('inp-goal').value,
         blocks: state.blocks,
         sizes: {
-          other: document.getElementById('size-other').value,
+          contact: document.getElementById('size-contact').value,
           goal: document.getElementById('size-goal').value
         }
       };
@@ -1608,6 +1835,7 @@ ${url ? `参照URL: ${url}\n` : ''}
         document.getElementById('inp-font').value = d.paper.font || 'serif';
         document.getElementById('inp-orientation').value = d.paper.orientation || 'portrait';
         document.getElementById('inp-margin').value = d.paper.margin || 'normal';
+        document.getElementById('inp-page-count').value = d.paper.pageCount || '1';
       }
 
       document.getElementById('inp-qr1-label').value = d.qr1Label ?? '学習サイト';
@@ -1615,25 +1843,24 @@ ${url ? `参照URL: ${url}\n` : ''}
       if (typeof d.passParams === 'boolean') document.getElementById('chk-pass-params').checked = d.passParams;
       document.getElementById('inp-qr2-label').value = d.qr2Label ?? '振り返り';
       document.getElementById('inp-qr2-url').value = d.qr2Url ?? '';
-      document.getElementById('inp-other-text').value = d.otherText ?? '';
+      document.getElementById('inp-contact-text').value = d.contactText ?? d.otherText ?? '';
       document.getElementById('inp-goal').value = d.goal ?? '';
       if (d.sizes) {
-        document.getElementById('size-other').value = d.sizes.other || 11;
+        document.getElementById('size-contact').value = d.sizes.contact || d.sizes.other || 11;
         document.getElementById('size-goal').value = d.sizes.goal || 14;
       }
 
       if (Array.isArray(d.blocks)) {
-        state.blocks = d.blocks;
+        state.blocks = d.blocks.map(b => ({ page: 1, ...b }));
       } else {
-        // 旧バージョンJSONのマイグレーション
         state.blocks = [
           {
-            id: 'blk_ref_mig', type: 'ref', title: '参考資料',
+            id: 'blk_ref_mig', type: 'ref', page: 1, title: '参考資料',
             text: d.refText || '', bg: d.refBg || 'none', height: d.refH || 175,
             fontSize: (d.sizes && d.sizes.ref) || 12, images: Array.isArray(d.images) ? d.images : []
           },
           {
-            id: 'blk_kw_mig', type: 'kw', title: '重要ワード',
+            id: 'blk_kw_mig', type: 'kw', page: 1, title: '重要ワード',
             fontSize: (d.sizes && d.sizes.kw) || 13, blankWidth: d.blankWidth || 'normal',
             showList: typeof d.showList === 'boolean' ? d.showList : true,
             showCloze: typeof d.showCloze === 'boolean' ? d.showCloze : false,
@@ -1646,6 +1873,7 @@ ${url ? `参照URL: ${url}\n` : ''}
             state.blocks.push({
               id: 'blk_ext_mig_' + i,
               type: 'extra',
+              page: 1,
               title: (sec.title || '').replace(/^[０-９0-9]+、/, ''),
               content: sec.content || '',
               style: sec.style || 'box',
@@ -1672,7 +1900,7 @@ ${url ? `参照URL: ${url}\n` : ''}
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `技術プリント_${data.grade}年_No${data.number || '1'}.json`;
+      a.download = `${buildPdfFilenameTitle()}.json`;
       a.click();
     }
 
