@@ -328,11 +328,11 @@
         </div>
       </div>
 
-      <!-- 2. 連絡・右上QRコード設定 -->
+      <!-- 2. 連絡・QRコード設定 -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3 w-full">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
           <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <i data-lucide="qr-code" class="w-4 h-4 text-indigo-600"></i> 連絡（記名欄の下）＆ 右上QR
+            <i data-lucide="qr-code" class="w-4 h-4 text-indigo-600"></i> 連絡（記名欄の下）＆ QRコード
           </h2>
           <div class="flex items-center gap-1.5">
             <span class="text-[11px] text-slate-500 font-bold">連絡文字:</span>
@@ -341,21 +341,46 @@
           </div>
         </div>
 
-        <!-- 連絡（記名欄の下に配置 ＋ 教科書P.ワンクリック挿入） -->
+        <!-- 連絡（記名欄の下に配置 ＋ 教科書P.ワンクリック挿入 ＋ 保存1〜5定型文） -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <label class="block text-[11px] font-bold text-slate-600">連絡（教科書ページ・持ち物・提出案内など）</label>
-            <button type="button" onclick="insertTextbookPage()" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[11px] font-bold rounded-md flex items-center gap-1 transition shadow-2xs">
-              <i data-lucide="book-open" class="w-3 h-3"></i> ＋ 教科書P.
-            </button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="insertTextbookPage()" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[11px] font-bold rounded-md flex items-center gap-1 transition shadow-2xs">
+                <i data-lucide="book-open" class="w-3 h-3"></i> ＋ 教科書P.
+              </button>
+              <button type="button" onclick="clearContactText()" class="px-2 py-1 bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-300 text-[11px] font-bold rounded-md transition" title="連絡欄を空にする">
+                クリア
+              </button>
+            </div>
           </div>
           <textarea id="inp-contact-text" rows="2" oninput="updatePreview()" placeholder="例：教科書 P.194〜197 ／ ノート P.40" class="w-full text-xs border border-slate-300 rounded-md p-2 bg-white">教科書 P.194〜197 ／ ノート P.40</textarea>
+
+          <!-- 保存1〜5 ワンクリック入力＆登録バー -->
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex flex-wrap items-center gap-1" id="contact-slot-buttons">
+                <!-- JSで保存１〜保存５ボタンを描画 -->
+              </div>
+              <button type="button" onclick="toggleContactSlotEditor()" id="btn-toggle-contact-slots" class="px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-bold rounded flex items-center gap-1 transition shrink-0">
+                <i data-lucide="bookmark-plus" class="w-3 h-3 text-indigo-600"></i> 登録・編集
+              </button>
+            </div>
+
+            <!-- 保存1〜5 編集・登録パネル（開閉式） -->
+            <div id="contact-slot-editor" class="hidden pt-1.5 border-t border-slate-200 space-y-1.5">
+              <p class="text-[10px] text-slate-500">※よく使う言葉（持ち物・提出案内など）を「保存１〜５」に登録できます（自動保存）。</p>
+              <div id="contact-slot-inputs" class="space-y-1.5">
+                <!-- JSで保存１〜保存５入力欄を描画 -->
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- QR 1：学習サイト用 -->
+        <!-- QR 1：学習サイト用（左上） -->
         <div class="p-2.5 bg-blue-50/60 border border-blue-200 rounded-lg space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-blue-900">① 右上QR1：学習サイト（空欄で非表示）</span>
+            <span class="text-[11px] font-bold text-blue-900">① 左上QR：学習サイト（空欄で非表示）</span>
             <label class="flex items-center gap-1 text-[10px] text-blue-800 cursor-pointer">
               <input type="checkbox" id="chk-pass-params" onchange="updatePreview()"> 目標・語句をURLに付与
             </label>
@@ -366,9 +391,9 @@
           </div>
         </div>
 
-        <!-- QR 2：振り返り（Googleフォーム等）用 -->
+        <!-- QR 2：振り返り（Googleフォーム等・右上） -->
         <div class="p-2.5 bg-indigo-50/60 border border-indigo-200 rounded-lg space-y-2">
-          <span class="block text-[11px] font-bold text-indigo-900">② 右上QR2：振り返り（Googleフォーム等・空欄で非表示）</span>
+          <span class="block text-[11px] font-bold text-indigo-900">② 右上QR：振り返り（Googleフォーム等・空欄で非表示）</span>
           <div class="grid grid-cols-12 gap-1.5">
             <input type="text" id="inp-qr2-label" value="振り返り" oninput="updatePreview()" placeholder="上の文字" class="col-span-4 text-xs border border-slate-300 rounded px-2 py-1 bg-white">
             <input type="text" id="inp-qr2-url" value="https://docs.google.com/forms/" oninput="updatePreview()" placeholder="GoogleフォームURLを貼り付け" class="col-span-8 text-xs border border-slate-300 rounded px-2 py-1 bg-white">
@@ -679,6 +704,7 @@
   <!-- ==================== JavaScript ==================== -->
   <script>
     const STORAGE_KEY = 'tech_worksheet_autosave_duplex_v5';
+    const CONTACT_SLOTS_KEY = 'tech_worksheet_contact_slots_v1';
     const DEFAULT_APP_TITLE = '技術プリント作成メーカー';
 
     // 直前にフォーカスしていたテキスト入力欄を記憶（ルビ挿入ボタン用）
@@ -744,7 +770,9 @@
       sheetMode: 'student', // 'student' | 'teacher'
       blocks: createDefaultBlocks(),
       aiParsedData: null,
-      aiWordCount: 10 // 5, 10, 15, 20
+      aiWordCount: 10, // 5, 10, 15, 20
+      contactSlots: ['', '', '', '', ''],
+      contactSlotEditorOpen: false
     };
 
     // 全角数字変換ヘルパー（1 -> １）
@@ -923,7 +951,7 @@
       document.title = DEFAULT_APP_TITLE;
     });
 
-    // ==================== 連絡欄への「教科書 P.」ワンクリック挿入 ====================
+    // ==================== 連絡欄への「教科書 P.」ワンクリック挿入＆保存1〜5制御 ====================
     function insertTextbookPage() {
       const ta = document.getElementById('inp-contact-text');
       const insertStr = '教科書 P.';
@@ -945,6 +973,174 @@
         ta.focus();
       }
       updatePreview();
+    }
+
+    function clearContactText() {
+      const ta = document.getElementById('inp-contact-text');
+      ta.value = '';
+      ta.focus();
+      updatePreview();
+    }
+
+    function loadContactSlotsFromStorage() {
+      try {
+        const saved = localStorage.getItem(CONTACT_SLOTS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            state.contactSlots = [0, 1, 2, 3, 4].map(i => (typeof parsed[i] === 'string' ? parsed[i] : ''));
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveContactSlotsToStorage() {
+      try {
+        localStorage.setItem(CONTACT_SLOTS_KEY, JSON.stringify(state.contactSlots));
+      } catch (e) {}
+    }
+
+    function toggleContactSlotEditor(forceOpen) {
+      state.contactSlotEditorOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.contactSlotEditorOpen;
+      const editorEl = document.getElementById('contact-slot-editor');
+      if (editorEl) {
+        editorEl.classList.toggle('hidden', !state.contactSlotEditorOpen);
+      }
+      renderContactSlots();
+    }
+
+    function renderContactSlots() {
+      const btnsContainer = document.getElementById('contact-slot-buttons');
+      const inputsContainer = document.getElementById('contact-slot-inputs');
+      if (!btnsContainer || !inputsContainer) return;
+
+      btnsContainer.innerHTML = '';
+      inputsContainer.innerHTML = '';
+
+      for (let i = 0; i < 5; i++) {
+        const zenNum = toZenkakuNum(i + 1);
+        const val = (state.contactSlots[i] || '').trim();
+        const hasVal = val.length > 0;
+
+        // ワンクリック入力ボタン
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => applyContactSlot(i);
+        btn.title = hasVal
+          ? `クリックで入力：「${val}」`
+          : `未登録（クリックで現在の連絡欄を「保存${zenNum}」に登録）`;
+        btn.className = hasVal
+          ? 'px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 text-[11px] font-bold rounded-md transition flex items-center gap-1 shadow-2xs'
+          : 'px-2 py-1 bg-white hover:bg-slate-100 text-slate-500 border border-dashed border-slate-300 text-[11px] font-bold rounded-md transition';
+        btn.innerHTML = hasVal
+          ? `<span>保存${zenNum}</span><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>`
+          : `<span>保存${zenNum}</span>`;
+        btnsContainer.appendChild(btn);
+
+        // 登録・編集パネル内の行
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-1.5';
+        row.innerHTML = `
+          <span class="text-[11px] font-bold text-indigo-900 w-10 shrink-0">保存${zenNum}</span>
+          <input type="text" id="contact-slot-inp-${i}" value="${escapeHtml(state.contactSlots[i] || '')}"
+            oninput="updateContactSlotValue(${i}, this.value)"
+            placeholder="定型ワードを入力（例：定規を持参）"
+            class="flex-1 text-xs border border-slate-300 rounded px-2 py-1 bg-white min-w-0">
+          <button type="button" onclick="saveCurrentToContactSlot(${i})" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold rounded shrink-0 transition" title="上の連絡欄の文字を保存${zenNum}に登録">
+            今の連絡を登録
+          </button>
+          <button type="button" onclick="clearContactSlot(${i})" class="p-1 text-slate-400 hover:text-rose-600 shrink-0" title="削除">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        inputsContainer.appendChild(row);
+      }
+
+      lucide.createIcons();
+    }
+
+    function applyContactSlot(idx) {
+      const zenNum = toZenkakuNum(idx + 1);
+      const savedText = (state.contactSlots[idx] || '').trim();
+      const ta = document.getElementById('inp-contact-text');
+
+      if (!savedText) {
+        const currentContact = ta.value.trim();
+        if (currentContact) {
+          if (confirm(`「保存${zenNum}」にはまだ言葉が登録されていません。\n現在の連絡欄「${currentContact}」を「保存${zenNum}」に登録しますか？`)) {
+            state.contactSlots[idx] = currentContact;
+            saveContactSlotsToStorage();
+            renderContactSlots();
+          }
+        } else {
+          toggleContactSlotEditor(true);
+          const inp = document.getElementById(`contact-slot-inp-${idx}`);
+          if (inp) inp.focus();
+        }
+        return;
+      }
+
+      // 連絡欄に即入力（空欄ならそのまま入力、すでに文字があれば区切りを付けて挿入）
+      if (!ta.value.trim()) {
+        ta.value = savedText;
+        ta.focus();
+      } else {
+        const start = typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length;
+        const end = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : ta.value.length;
+        const before = ta.value.substring(0, start);
+        const after = ta.value.substring(end);
+        const needSep = before.trim().length > 0 && !before.endsWith(' ') && !before.endsWith('\n') && !before.endsWith('／');
+        const prefix = needSep ? ' ／ ' : '';
+        ta.value = before + prefix + savedText + after;
+        const newCursor = before.length + prefix.length + savedText.length;
+        ta.focus();
+        ta.setSelectionRange(newCursor, newCursor);
+      }
+      updatePreview();
+    }
+
+    function updateContactSlotValue(idx, val) {
+      state.contactSlots[idx] = val;
+      saveContactSlotsToStorage();
+      // ボタン側の表示状態だけ更新（入力欄のフォーカスを失わないようボタンのみ再描画）
+      const btnsContainer = document.getElementById('contact-slot-buttons');
+      if (!btnsContainer) return;
+      btnsContainer.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const zenNum = toZenkakuNum(i + 1);
+        const slotVal = (state.contactSlots[i] || '').trim();
+        const hasVal = slotVal.length > 0;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => applyContactSlot(i);
+        btn.title = hasVal
+          ? `クリックで入力：「${slotVal}」`
+          : `未登録（クリックで現在の連絡欄を「保存${zenNum}」に登録）`;
+        btn.className = hasVal
+          ? 'px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-300 text-[11px] font-bold rounded-md transition flex items-center gap-1 shadow-2xs'
+          : 'px-2 py-1 bg-white hover:bg-slate-100 text-slate-500 border border-dashed border-slate-300 text-[11px] font-bold rounded-md transition';
+        btn.innerHTML = hasVal
+          ? `<span>保存${zenNum}</span><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>`
+          : `<span>保存${zenNum}</span>`;
+        btnsContainer.appendChild(btn);
+      }
+    }
+
+    function saveCurrentToContactSlot(idx) {
+      const currentContact = document.getElementById('inp-contact-text').value.trim();
+      if (!currentContact) {
+        alert('上の連絡欄に文字を入力してから「今の連絡を登録」を押してください。');
+        return;
+      }
+      state.contactSlots[idx] = currentContact;
+      saveContactSlotsToStorage();
+      renderContactSlots();
+    }
+
+    function clearContactSlot(idx) {
+      state.contactSlots[idx] = '';
+      saveContactSlotsToStorage();
+      renderContactSlots();
     }
 
     // ==================== 1枚（片面）/ 2枚（両面印刷）切替 ====================
@@ -1802,7 +1998,7 @@
       outContact.style.fontSize = contactSize;
       document.getElementById('out-contact-box').classList.toggle('hidden', !contactVal.trim());
 
-      // 右上 QR 1
+      // 左上 QR 1（学習サイト）
       const qr1Label = document.getElementById('inp-qr1-label').value;
       const qr1Url = buildLearningSiteUrl();
       const qr1Box = document.getElementById('out-qr1-box');
@@ -1814,7 +2010,7 @@
         qr1Box.classList.add('hidden');
       }
 
-      // 右上 QR 2
+      // 右上 QR 2（振り返り）
       const qr2Label = document.getElementById('inp-qr2-label').value;
       const qr2Url = document.getElementById('inp-qr2-url').value.trim();
       const qr2Box = document.getElementById('out-qr2-box');
@@ -2445,6 +2641,8 @@ ${goalJsonExample}
     window.addEventListener('DOMContentLoaded', () => {
       initNumberDropdown();
       initFieldNumDropdown();
+      loadContactSlotsFromStorage();
+      renderContactSlots();
       updateAiWordCountUi();
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
