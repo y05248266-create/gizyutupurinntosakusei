@@ -505,10 +505,9 @@
 
           </div>
 
-          <!-- 【目標】 -->
-          <div class="mb-2.5 shrink-0">
-            <div class="font-bold text-sm mb-1">【目標】</div>
-            <div id="out-goal" class="border-2 border-black rounded px-3 py-1.5 leading-relaxed font-medium"></div>
+          <!-- 【目標】（四角枠内に「【目標】●●～～」形式で配置） -->
+          <div id="out-goal-box" class="mb-2.5 shrink-0 border-2 border-black px-3 py-1.5 leading-relaxed font-medium bg-white">
+            <span class="font-bold mr-1">【目標】</span><span id="out-goal" class="whitespace-pre-wrap"></span>
           </div>
 
           <!-- 動的レンダリングされる大問出力エリア（表面） -->
@@ -2024,9 +2023,10 @@
 
       // 【目標】
       const goalSize = document.getElementById('size-goal').value + 'px';
+      const outGoalBox = document.getElementById('out-goal-box');
       const outGoal = document.getElementById('out-goal');
       outGoal.innerHTML = formatTextWithRuby(document.getElementById('inp-goal').value);
-      outGoal.style.fontSize = goalSize;
+      outGoalBox.style.fontSize = goalSize;
 
       // 動的ブロック（１、２、３…）の表面・裏面振り分けプレビュー描画
       const outBlocksP1 = document.getElementById('out-blocks-container-1');
